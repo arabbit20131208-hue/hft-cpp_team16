@@ -22,6 +22,8 @@
 #include <cstdint>
 #include <limits>
 
+#include "simd_ticks.hpp"
+
 namespace arena {
 
 constexpr int kMaxDepth = 256;  // levels per side accepted from one snapshot
@@ -174,16 +176,15 @@ class LocalBook {
   }
 
  private:
+  // Pass 1 kernel: AVX2 / NEON with a scalar tail (include/simd_ticks.hpp).
+  // On the first bad level: size <= 0 -> kBadSize, else off the grid.
   bool to_ticks(const Level* levels, int count,
                 std::array<long long, kMaxDepth>& out, long long& low,
                 long long& high) {
-    for (int i = 0; i < count; ++i) {
-      if (levels[i].quantity <= 0) return fail(Reject::kBadSize, levels[i].price);
-      if (!price_to_tick(levels[i].price, out[i])) return fail(Reject::kOffGrid, levels[i].price);
-      if (out[i] < low) low = out[i];
-      if (out[i] > high) high = out[i];
-    }
-    return true;
+    const int bad = !(tick_ > 0) ? (count > 0 ? 0 : -1)
+                                 : simdticks::vectorized(levels, count, inv_tick_, out.data(), low, high);
+    if (bad < 0) return true;
+    return fail(levels[bad].quantity <= 0 ? Reject::kBadSize : Reject::kOffGrid, levels[bad].price);
   }
   bool fail(Reject why, double price = 0) {
     clear();
@@ -204,7 +205,8 @@ class LocalBook {
   int best_bid_ = -1, best_ask_ = -1, nb_ = 0, na_ = 0;
   std::array<int, kCapacity> bids_{}, asks_{};
   std::array<int, kMaxDepth> touched_bids_{}, touched_asks_{};
-  std::array<long long, kMaxDepth> bid_ticks_{}, ask_ticks_{};
+  alignas(32) std::array<long long, kMaxDepth> bid_ticks_{};  // pass-1 output (SIMD stores)
+  alignas(32) std::array<long long, kMaxDepth> ask_ticks_{};
   // Diagnostics for the last rejection (cold).
   Reject reject_ = Reject::kNone;
   double bad_price_ = 0;

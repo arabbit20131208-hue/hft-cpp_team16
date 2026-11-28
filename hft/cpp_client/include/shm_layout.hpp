@@ -69,7 +69,8 @@ struct alignas(64) InMsg {
   char order_id[48];
   char code[32];
   char text[96];
-  arena::Level bids[kShmDepth], asks[kShmDepth];
+  alignas(64) arena::Level bids[kShmDepth];  // 64-B aligned for the strategy's SIMD pass
+  alignas(64) arena::Level asks[kShmDepth];
 };
 
 enum class OutType : std::uint8_t {
@@ -136,6 +137,7 @@ class Mapping {
       return fail("ftruncate");
     }
     if (!map(fd)) return false;
+    std::memset(static_cast<void*>(region_), 0, sizeof(Region));  // write-fault every page now
     name_ = name;
     owner_ = true;
     Control& c = region_->ctl;
@@ -190,7 +192,20 @@ class Mapping {
     ::close(fd);
     if (p == MAP_FAILED) return fail("mmap");
     region_ = static_cast<Region*>(p);
+    prefault();
     return true;
+  }
+  // Touch every page now so the first messages do not take page faults, and
+  // ask the kernel to keep the region resident (best effort: mlock may be
+  // refused by RLIMIT_MEMLOCK, which is fine).
+  void prefault() {
+    volatile const char* base = reinterpret_cast<volatile const char*>(region_);
+    long page = ::sysconf(_SC_PAGESIZE);
+    if (page <= 0) page = 4096;
+    char sink = 0;
+    for (std::size_t off = 0; off < sizeof(Region); off += static_cast<std::size_t>(page)) sink ^= base[off];
+    (void)sink;
+    ::mlock(region_, sizeof(Region));
   }
   static bool fail(const char* what) {
     std::perror(what);

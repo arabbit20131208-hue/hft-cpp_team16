@@ -1,1 +1,4 @@
 .env
+/build_*/
+__pycache__/
+.DS_Store

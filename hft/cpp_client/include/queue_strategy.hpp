@@ -183,7 +183,7 @@ class QueueStrategy {
     }
   };
 
-  struct State {
+  struct alignas(64) State {  // one symbol's hot data starts on its own cache line
     LocalBook book;
     Signal signal;
     Order buy, sell;

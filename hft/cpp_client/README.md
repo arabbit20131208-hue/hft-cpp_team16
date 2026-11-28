@@ -1,4 +1,4 @@
-# Team 16 HFT client — Phase 4: gateway + strategy processes
+# Team 16 HFT client — Phases 4–5: gateway + strategy processes, low-latency build
 
 This directory is our current bot. It is two processes that talk over lock-free
 rings in POSIX shared memory:
@@ -27,7 +27,10 @@ the strategy crashes or hangs, the gateway does three things:
 3. starts a new strategy and resyncs its positions.
 
 Design, measurements and the isolation-vs-latency analysis are in
-[`Phase_4/Phase4_Report.md`](../../Phase_4/Phase4_Report.md). Earlier phases are
+[`Phase_4/Phase4_Report.md`](../../Phase_4/Phase4_Report.md). The Phase 5
+optimization log (AVX2/NEON hot loop, fast SIMD decoder, `-O3 -march=native -flto`, pinning,
+buffered logging) and the colocation decision are in
+[`Phase_5/Phase5_Report.md`](../../Phase_5/Phase5_Report.md). Earlier phases are
 kept in `Phase_1/`…`Phase_3/`.
 
 ## Files
@@ -38,16 +41,20 @@ kept in `Phase_1/`…`Phase_3/`.
 | `include/shm_layout.hpp` | `InMsg` / `OutMsg` (fixed-size POD), `Control` block, `Region`, `Mapping` (shm_open + mmap) |
 | `src/gateway.cpp` | Gateway process → `hft_bot` |
 | `src/strategy.cpp` | Strategy process → `strategy` |
+| `include/simd_ticks.hpp` | Phase 5 AVX2 / NEON price->tick pass used by `LocalBook::update` (scalar reference + fallback; `-DHFT_SIMD=0` disables) |
+| `include/book_decoder.hpp` | Phase 5 fast `book_snapshot` decoder (SIMD scan, exact numbers, prefetch); falls back to SAX when unsure |
 | `include/queue_strategy.hpp` | the trading logic (Phases 2–3), transport-independent |
 | `include/local_book.hpp`, `quote_policy.hpp`, `quota.hpp`, `fast_codec.hpp`, `spin.hpp` | book, queue policy, order quota, JSON codec, spin/clock/histogram |
 | `launch.sh` | build if needed, then start (live, `--replay`, `--no-spawn`, `strategy`) |
-| `tests/` | `book_test`, `shm_test` (cross-process, consumer kill/restart), `replay_test.py` (two-process replay), `resilience_test.py` (SIGKILL + SIGSTOP the strategy live) |
-| `tools/` | `shm_ipc_bench` (one-way / round-trip / throughput), `tape_driver` (paced open-loop replay) |
+| `tests/` | `decoder_test` (fast decoder == SAX on 40k frames), `simd_test` (SIMD pass == scalar on 300k sides), `book_test`, `shm_test` (cross-process, consumer kill/restart), `replay_test.py` (two-process replay), `resilience_test.py` (SIGKILL + SIGSTOP the strategy live) |
+| `tools/` | `shm_ipc_bench` (one-way / round-trip / throughput), `tape_driver` (paced open-loop replay), `decode_bench` (decode cost; built native, portable and no-prefetch), `simd_bench` (SIMD vs scalar price->tick pass) |
 
 ## Build and test
 
 ```bash
 cmake -S hft/cpp_client -B build_phase4 -DCMAKE_BUILD_TYPE=Release -DHFT_USE_TLS=ON
+# Phase 5 default: -O3 -march=native (-mcpu=native on Apple clang) + LTO.
+# Portable build: add -DHFT_NATIVE=OFF -DHFT_LTO=OFF
 cmake --build build_phase4 -j
 pip install websockets                       # for the live crash test
 ctest --test-dir build_phase4 --output-on-failure
@@ -83,9 +90,20 @@ Settings (environment):
 | `TICK_SIZE`, `QUEUE_AWARE` | 0.01 / 1 | as in Phase 2 |
 | `HFT_SHM` | `/hft16_<gateway pid>` | shared-memory name (`/hft_team16` with `--no-spawn`) |
 | `STRATEGY_BIN` | `strategy` next to `hft_bot` | strategy executable the gateway starts |
-| `STRATEGY_CORE`, `IDLE_SPINS` | unset / 4096 | pin the strategy (Linux); spins before an idle thread yields |
+| `STRATEGY_CORE`, `GATEWAY_RX_CORE`, `GATEWAY_TX_CORE` | last 3 CPUs (Linux, ≥4 CPUs, via `launch.sh`) | core for each busy thread; on macOS threads get `USER_INTERACTIVE` QoS instead |
+| `PIN` | 1 | `PIN=0` turns pinning / QoS off |
+| `FAST_DECODE` | 1 | `0` = Phase 4 SAX decode for every frame |
+| `LOG_IMMEDIATE` | 0 | `1` = write each LAT/PROF line at once (Phase 4 behaviour) instead of buffering |
+| `IDLE_SPINS` | 4096 | spins before an idle thread yields |
 
-On exit the gateway prints `[gateway]`, `[ipc] out-ring` and tick-to-trade lines.
+On exit the gateway prints `[gateway]` (including `fast_books` / `fast_fallbacks`), `[ipc] out-ring` and tick-to-trade lines.
 The strategy prints `[strategy]`, `[ipc] in-ring`, `[quota]`, `[book]` and `[queue]` lines.
 `--profile` adds one `PROF` line per order with six fields: gateway decode,
 in-ring hop, strategy, out-ring hop, encode+send, and total (ns).
+
+## Phase 5 measurements
+
+```bash
+python3 Phase_5/scripts/phase5_bench.py          # ~15 min; fills Phase_5/Phase5_Report.md
+python3 Phase_5/scripts/colocation_model.py --default-ms D --colo-ms C --price P
+```

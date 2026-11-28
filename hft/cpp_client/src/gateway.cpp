@@ -29,6 +29,7 @@
 #include <ixwebsocket/IXWebSocket.h>
 #include <nlohmann/json.hpp>
 
+#include "book_decoder.hpp"
 #include "fast_codec.hpp"
 #include "shm_layout.hpp"
 #include "spin.hpp"
@@ -56,6 +57,10 @@ struct Config {
   std::string team_id, url, token, shm_name, strategy_path;
   int level = 1;
   bool replay = false, profile = false, spawn = true;
+  // Phase 5 switches (all on by default; turned off one at a time for the optimization log).
+  bool fast_decode = true;     // FAST_DECODE=0: nlohmann SAX for every book_snapshot
+  bool buffered_log = true;    // LOG_IMMEDIATE=1: one stderr write per order (Phase 4 behaviour)
+  int rx_core = -1, tx_core = -1;  // GATEWAY_RX_CORE / GATEWAY_TX_CORE (Linux affinity)
 };
 
 std::atomic<bool> g_stop{false};
@@ -118,6 +123,7 @@ class Gateway {
   explicit Gateway(Config cfg) : cfg_(std::move(cfg)) {
     view_.symbol.reserve(128);
     line_.reserve(1 << 16);
+    log_.reserve(1 << 20);
     for (auto& s : wire_) s.reserve(512);
   }
 
@@ -153,13 +159,18 @@ class Gateway {
   std::atomic<int> child_{-1};
   std::thread tx_thread_, sup_thread_;
 
+  // Each thread's state starts on its own cache line (no false sharing).
   // rx thread
-  arena::BookView view_;
+  alignas(64) arena::BookView view_;
   std::uint64_t seq_ = 0;
   long long frames_ = 0, books_pushed_ = 0, dropped_full_ = 0, dropped_down_ = 0;
+  long long fast_books_ = 0, fast_fallbacks_ = 0;
+  bool rx_pinned_ = false;
 
   // tx thread
-  std::array<std::string, 2> wire_;
+  alignas(64) std::array<std::string, 2> wire_;
+  std::string log_;  // LAT/PROF lines, written to stderr in large chunks
+  void log_flush();
   std::ostream* out_ = nullptr;
   std::string line_;
   std::atomic<std::uint64_t> next_line_{1};
@@ -168,7 +179,7 @@ class Gateway {
   hft::LatencyHist ipc_out_, tick_to_trade_;
 
   // supervisor
-  std::atomic<long long> restarts_{0}, killswitch_cancels_{0};
+  alignas(64) std::atomic<long long> restarts_{0}, killswitch_cancels_{0};
   std::atomic<std::int64_t> last_recovery_ns_{0};
   std::atomic<bool> strategy_quit_{false};
 };
@@ -218,6 +229,8 @@ void Gateway::finish() {
                "[gateway] frames=%lld books_pushed=%lld dropped_ring_full=%lld "
                "dropped_strategy_down=%lld orders_sent=%lld lost_lines=%lld\n",
                frames_, books_pushed_, dropped_full_, dropped_down_, orders_sent_, lost_lines_);
+  std::fprintf(stderr, "[gateway] fast_decode=%d fast_books=%lld fast_fallbacks=%lld buffered_log=%d\n",
+               cfg_.fast_decode ? 1 : 0, fast_books_, fast_fallbacks_, cfg_.buffered_log ? 1 : 0);
   std::fprintf(stderr, "[gateway] strategy_restarts=%lld killswitch_cancels=%lld last_recovery_ms=%.1f\n",
                restarts_.load(), killswitch_cancels_.load(), last_recovery_ns_.load() / 1e6);
   ipc_out_.print("[ipc] out-ring one-way");
@@ -327,7 +340,49 @@ void Gateway::ingest(const std::string& raw) {
   const std::uint64_t seq = ++seq_;  // every frame counts, so dropped books show as gaps
   if (resync_pending_.exchange(false)) push_resync();
 
+  if (!rx_pinned_) {  // the socket callback thread is created by IXWebSocket
+    hft::pin_current_thread(cfg_.rx_core);
+    rx_pinned_ = true;
+  }
   const bool up = cfg_.replay || strategy_up_.load(std::memory_order_acquire);
+
+  // Phase 5 fast path: decode the frame straight into a claimed ring slot. A
+  // slot that is not committed is simply reused, so a non-book frame or a
+  // fallback costs nothing but the attempt.
+  if (cfg_.fast_decode && up) {
+    if (InMsg* slot = r_->in.claim()) {
+      for (std::size_t off = 0; off < sizeof(InMsg); off += 64)
+        HFT_PREFETCH_WRITE(reinterpret_cast<char*>(slot) + off);  // last written by the strategy's core
+      fastjson::BookFields f;
+      switch (fastjson::decode_book(raw, f, slot->bids, slot->asks, ipc::kShmDepth)) {
+        case fastjson::Status::kOk:
+          slot->seq = seq;
+          slot->t_recv_ns = t_recv;
+          slot->type = InType::kBook;
+          ipc::put(slot->symbol, f.symbol);
+          slot->bid_count = static_cast<std::uint8_t>(f.bid_count);
+          slot->ask_count = static_cast<std::uint8_t>(f.ask_count);
+          slot->best_bid = f.best_bid;
+          slot->best_ask = f.best_ask;
+          slot->mid = f.mid;
+          slot->spread = f.spread;
+          slot->microprice = f.microprice;
+          slot->obi = f.obi;
+          slot->t_push_ns = hft::now_ns();
+          r_->in.commit();
+          ++books_pushed_;
+          ++fast_books_;
+          return;
+        case fastjson::Status::kNotBook:
+          decode_other(raw);
+          return;
+        case fastjson::Status::kFallback:
+          ++fast_fallbacks_;  // unusual frame (or > kShmDepth levels): exact slow path below
+          break;
+      }
+    }
+  }
+
   if (codec_.decode(raw, view_)) {
     if (!up) {
       ++dropped_down_;
@@ -443,6 +498,7 @@ void Gateway::decode_other(const std::string& raw) {
 // ── tx thread ───────────────────────────────────────────────────────────────
 
 void Gateway::tx_loop() {
+  hft::pin_current_thread(cfg_.tx_core);
   hft::Backoff b;
   OutMsg m;
   while (true) {
@@ -452,9 +508,19 @@ void Gateway::tx_loop() {
       continue;
     }
     if (const std::uint64_t f = force_through_.exchange(0)) flush_through(f, false);
+    // Flush only after ~2,000 empty polls (tens of µs of quiet), so the write
+    // does not land between two orders of a burst.
+    if (!log_.empty() && b.spins > 2000) log_flush();
     if (!running_.load(std::memory_order_acquire) && r_->out.empty()) break;
     b.idle();
   }
+  log_flush();
+}
+
+void Gateway::log_flush() {
+  if (log_.empty()) return;
+  std::fwrite(log_.data(), 1, log_.size(), stderr);
+  log_.clear();
 }
 
 void Gateway::deliver(const OutMsg& m) {
@@ -492,14 +558,20 @@ void Gateway::deliver(const OutMsg& m) {
   const std::int64_t t_sent = hft::now_ns();
   ++orders_sent_;
   tick_to_trade_.add(t_sent - m.t_recv_ns);
-  std::fprintf(stderr, "LAT %s %.3f\n", m.symbol, (t_sent - m.t_recv_ns) / 1000.0);
+  // Logged into a buffer: the write(2) happens when the tx thread is idle, not
+  // between two orders.
+  char buf[192];
+  int n = std::snprintf(buf, sizeof(buf), "LAT %s %.3f\n", m.symbol, (t_sent - m.t_recv_ns) / 1000.0);
   if (cfg_.profile)  // rx decode | in-ring | strategy | out-ring | encode+send | total (ns)
-    std::fprintf(stderr, "PROF %lld %lld %lld %lld %lld %lld\n",
+    n += std::snprintf(buf + n, sizeof(buf) - static_cast<std::size_t>(n),
+                       "PROF %lld %lld %lld %lld %lld %lld\n",
                  static_cast<long long>(m.t_in_push_ns - m.t_recv_ns),
                  static_cast<long long>(m.t_in_pop_ns - m.t_in_push_ns),
                  static_cast<long long>(m.t_out_push_ns - m.t_in_pop_ns),
                  static_cast<long long>(t_pop - m.t_out_push_ns),
                  static_cast<long long>(t_sent - t_pop), static_cast<long long>(t_sent - m.t_recv_ns));
+  log_.append(buf, static_cast<std::size_t>(n));
+  if (!cfg_.buffered_log || log_.size() > (1 << 19)) log_flush();
 }
 
 // Replay: write the output lines up to and including `seq`. The pending order
@@ -649,6 +721,10 @@ int main(int argc, char** argv) {
   cfg.strategy_path = env_or("STRATEGY_BIN", slash == std::string::npos ? "./strategy"
                                                                         : self.substr(0, slash) + "/strategy");
   cfg.shm_name = env_or("HFT_SHM", "/hft16_" + std::to_string(::getpid()));
+  cfg.fast_decode = env_or("FAST_DECODE", "1") != "0";
+  cfg.buffered_log = env_or("LOG_IMMEDIATE", "0") == "0";
+  cfg.rx_core = std::atoi(env_or("GATEWAY_RX_CORE", "-1").c_str());
+  cfg.tx_core = std::atoi(env_or("GATEWAY_TX_CORE", "-1").c_str());
   for (int i = 1; i < argc; ++i) {
     const std::string a = argv[i];
     if (a == "--replay") cfg.replay = true;

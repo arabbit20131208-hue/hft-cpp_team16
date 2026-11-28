@@ -15,6 +15,9 @@
 #if defined(__linux__)
 #include <pthread.h>
 #include <sched.h>
+#elif defined(__APPLE__)
+#include <pthread.h>
+#include <pthread/qos.h>
 #endif
 
 namespace hft {
@@ -58,14 +61,27 @@ struct Backoff {
   void reset() { spins = 0; }
 };
 
-// Linux only; macOS has no hard-affinity API (returns false, thread floats).
+// Linux: hard-pin to `core` (pthread_setaffinity_np); with isolcpus/nohz_full
+// on that core nothing else is scheduled there.
+// macOS: there is no affinity API on Apple Silicon. We raise the thread to the
+// USER_INTERACTIVE QoS class, which keeps it on performance cores instead of
+// efficiency cores; `core` is ignored. PIN=0 disables both. Returns true if
+// anything was applied.
 inline bool pin_current_thread(int core) {
+  static const bool disabled = [] {  // PIN=0: leave scheduling to the OS (for A/B runs)
+    const char* v = std::getenv("PIN");
+    return v && v[0] == '0';
+  }();
+  if (disabled) return false;
 #if defined(__linux__)
   if (core < 0) return false;
   cpu_set_t set;
   CPU_ZERO(&set);
   CPU_SET(core, &set);
   return pthread_setaffinity_np(pthread_self(), sizeof(set), &set) == 0;
+#elif defined(__APPLE__)
+  (void)core;
+  return pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0) == 0;
 #else
   (void)core;
   return false;
