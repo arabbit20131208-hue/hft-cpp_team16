@@ -169,7 +169,7 @@ Per stage (p50 / p99.9, ns):
 
 ### 3.3 What each change bought
 
-- **SIMD pass** (§2): about 3x on the strategy's price->tick pass. The
+- **SIMD pass** (§2): about 1.67x on the strategy's price->tick pass. The
   strategy stage is small next to decode and the ring hops, so end to end it
   is a fraction of a microsecond; the table above shows it in the strategy row.
 - **Fast decoder (row 1)** is the one large win: it replaces most of the
