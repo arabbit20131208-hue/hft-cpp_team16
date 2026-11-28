@@ -1,5 +1,5 @@
 simd_bench: 40000 snapshots, 18.2 levels each, kernel=neon, batch=64, median of 7 runs
-price->tick scalar     p50_ns=57.3 per snapshot
-price->tick simd       p50_ns=34.5 per snapshot
-LocalBook::update      p50_ns=56.0 per snapshot
-speedup 1.66x
+price->tick scalar     p50_ns=87.2 per snapshot
+price->tick simd       p50_ns=52.1 per snapshot
+LocalBook::update      p50_ns=67.7 per snapshot
+speedup 1.67x

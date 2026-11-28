@@ -14,12 +14,13 @@ the same busy tape through each step, adding one optimization at a time:
   3  + -O3 -march=native -flto                     native build
   4  + thread pinning / QoS                        PIN=1 (Linux: cores; macOS: QoS)
 
-Per step: course lock-step harness p50/p99.9, paced open-loop runs (tape_driver)
-at 20k/s and 40k/s and flat out, and a per-stage breakdown (--profile) at 5k/s.
+Per step: course lock-step harness p50/p99.9 (median of 3), paced open-loop runs
+(tape_driver) at 20k/s and 40k/s and flat out (median of LOAD_RUNS=3), and a
+per-stage breakdown (--profile) at 5k/s pooled over PROF_RUNS=7 interleaved runs.
 Plus the decode micro-benchmark in three builds, and the SIMD (AVX2 / NEON)
 price->tick pass vs its scalar version (simd_bench, simd_test). Results go to
 Phase_5/results/ and the marked blocks of Phase_5/Phase5_Report.md are filled.
-Takes about 10-15 minutes; close other heavy apps first.
+Takes about 20-25 minutes; close other heavy apps first.
 """
 import json
 import os
@@ -37,6 +38,8 @@ OUT = ROOT / 'Phase_5' / 'results'
 BUILD = ROOT / 'build_phase5_bench'
 JOBS = str(os.cpu_count() or 4)
 RATES = [int(r) for r in os.environ.get('RATES', '20000,40000,0').split(',')]
+PROF_RUNS = int(os.environ.get('PROF_RUNS', '7'))   # profiled runs per step, samples pooled
+LOAD_RUNS = int(os.environ.get('LOAD_RUNS', '3'))   # open-loop runs per rate, median
 sys.path.insert(0, str(ROOT / 'scripts'))
 from latency_replay import benchmark, percentile  # noqa: E402  (course harness)
 
@@ -142,29 +145,46 @@ def main():
             os.environ.update(old)
         for k in ('p50', 'p99', 'p999'):
             row[f'lock_{k}'] = sorted(r[k] for r in rounds)[1]
-        # paced open loop
+        # paced open loop, LOAD_RUNS runs per rate, median of each figure
         for rate in RATES:
-            r = subprocess.run([nat / 'tape_driver', '--tape', raw, '--rate', str(rate), '--warmup', '2000', '--',
-                                bot, '--replay'], capture_output=True, text=True, check=True, env=env)
-            line = r.stdout.strip()
+            lines = [subprocess.run([nat / 'tape_driver', '--tape', raw, '--rate', str(rate), '--warmup', '2000',
+                                     '--', bot, '--replay'], capture_output=True, text=True, check=True,
+                                    env=env).stdout.strip() for _ in range(LOAD_RUNS)]
             key = 'flat' if rate == 0 else f'{rate // 1000}k'
-            row[f'{key}_achieved'] = tag(line, 'achieved')
-            row[f'{key}_p50'] = tag(line, 'p50')
-            row[f'{key}_p999'] = tag(line, 'p99.9')
-            row[f'{key}_lag'] = tag(line, 'final_lag')
-        # per-stage, in-process (gateway decode -> order handed to output), paced 5k/s
-        log = BUILD / 'prof.log'
-        subprocess.run([nat / 'tape_driver', '--tape', raw, '--rate', '5000', '--warmup', '2000', '--stderr', log, '--',
-                        bot, '--replay', '--profile'], capture_output=True, text=True, check=True,
-                       env=dict(env, ORDER_QUOTA='0'))
-        prof = [list(map(int, l.split()[1:])) for l in log.read_text().splitlines() if l.startswith('PROF ')]
-        prof = prof[len(prof) // 20:]
-        names = ['decode', 'in_hop', 'strategy', 'out_hop', 'send', 'total']
+            for name, k in (('achieved', 'achieved'), ('p50', 'p50'), ('p999', 'p99.9'), ('lag', 'final_lag')):
+                vals = sorted(v for v in (tag(l, k) for l in lines) if v is not None)
+                row[f'{key}_{name}'] = vals[len(vals) // 2] if vals else None
+        print(json.dumps(row), flush=True)
+        results.append(row)
+
+    # Per-stage, in-process (gateway decode -> order handed to output), paced 5k/s.
+    # One PROF line per order (~4,400 per run), so one run's p99.9 rests on ~4
+    # samples. We pool PROF_RUNS runs per step (p99.9 then rests on ~30) and
+    # interleave the steps run by run, so drift (heat, background load) is spread
+    # over all steps instead of landing on one.
+    names = ['decode', 'in_hop', 'strategy', 'out_hop', 'send', 'total']
+    pooled = [[] for _ in steps]
+    per_run = [[] for _ in steps]
+    log = BUILD / 'prof.log'
+    for run in range(PROF_RUNS):
+        for k, (label, bot, extra) in enumerate(steps):
+            subprocess.run([nat / 'tape_driver', '--tape', raw, '--rate', '5000', '--warmup', '2000', '--stderr',
+                            log, '--', bot, '--replay', '--profile'], capture_output=True, text=True, check=True,
+                           env=dict(base_env, **extra, ORDER_QUOTA='0'))
+            prof = [list(map(int, l.split()[1:])) for l in log.read_text().splitlines() if l.startswith('PROF ')]
+            prof = prof[len(prof) // 20:]
+            pooled[k] += prof
+            per_run[k].append(pct([p[5] for p in prof], 99.9))
+        print(f'profile run {run + 1}/{PROF_RUNS} done', flush=True)
+    for k, row in enumerate(results):
+        prof = pooled[k]
         for i, n in enumerate(names):
             row[f'st_{n}_p50'] = pct([p[i] for p in prof], 50)
             row[f'st_{n}_p999'] = pct([p[i] for p in prof], 99.9)
-        print(json.dumps(row), flush=True)
-        results.append(row)
+        row['st_samples'] = len(prof)
+        row['st_total_p999_runs'] = sorted(per_run[k])
+        print(json.dumps({x: row[x] for x in ('step', 'st_total_p50', 'st_total_p999', 'st_samples')}), flush=True)
+    s['prof_runs'], s['load_runs'] = PROF_RUNS, LOAD_RUNS
     s['steps'] = results
     (OUT / 'phase5_bench.json').write_text(json.dumps(s, indent=2) + '\n')
     write_summary(s)
@@ -177,11 +197,14 @@ def fmt(v, digits=2):
 
 def tables(s):
     st = s['steps']
-    t1 = ['| Step | Lock-step p50 µs | Lock-step p99.9 µs | In-process tick-to-trade p50 ns | p99.9 ns | Decode stage p50 ns |',
-          '|---|---:|---:|---:|---:|---:|']
+    t1 = ['| Step | Lock-step p50 µs | Lock-step p99.9 µs | In-process tick-to-trade p50 ns | p99.9 ns (pooled) | '
+          'p99.9 ns, single runs (min – median – max) | Decode stage p50 ns |',
+          '|---|---:|---:|---:|---:|---:|---:|']
     for r in st:
+        runs = r['st_total_p999_runs']
         t1.append(f"| {r['step']} | {fmt(r['lock_p50'])} | {fmt(r['lock_p999'])} | {r['st_total_p50']:,} | "
-                  f"{r['st_total_p999']:,} | {r['st_decode_p50']:,} |")
+                  f"{r['st_total_p999']:,} | {runs[0]:,} – {runs[len(runs) // 2]:,} – {runs[-1]:,} | "
+                  f"{r['st_decode_p50']:,} |")
     t2 = ['| Step | 20k/s p50 µs | 20k/s p99.9 µs | 40k/s achieved | 40k/s p50 µs | 40k/s p99.9 µs | 40k/s final lag µs | Flat-out /s |',
           '|---|---:|---:|---:|---:|---:|---:|---:|']
     for r in st:
@@ -235,6 +258,15 @@ def fill_report(s):
         f"- **Lock-step harness** (includes Python pipe I/O): p50 {fmt(first['lock_p50'])} → {fmt(last['lock_p50'])} µs, "
         f"p99.9 {fmt(first['lock_p999'])} → {fmt(last['lock_p999'])} µs.",
     ]
+    best = min(st[1:], key=lambda r: r['st_total_p999'])
+    lines.append(f"- **Samples:** in-process figures pool {s['prof_runs']} interleaved runs per step "
+                 f"(~{last['st_samples']:,} orders, so p99.9 rests on ~{last['st_samples'] // 1000} samples); "
+                 f"single-run p99.9 ranges are in §3.2. Lowest p99.9 of the Phase 5 steps: "
+                 f"{best['step']} ({best['st_total_p999']:,} ns).")
+    a, b = st[3], st[4]
+    lines.append(f"- **Pinning / QoS** (step 3 → 4, same build): in-process p99.9 {a['st_total_p999']:,} → "
+                 f"{b['st_total_p999']:,} ns ({change(a['st_total_p999'], b['st_total_p999'])}), "
+                 f"p50 {a['st_total_p50']:,} → {b['st_total_p50']:,} ns.")
     if first.get('flat_achieved') and last.get('flat_achieved'):
         lines.append(f"- **Flat-out throughput:** {first['flat_achieved']:,.0f} → {last['flat_achieved']:,.0f} snapshots/s "
                      f"({last['flat_achieved'] / first['flat_achieved']:.2f}x).")
