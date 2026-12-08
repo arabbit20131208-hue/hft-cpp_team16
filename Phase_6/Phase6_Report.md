@@ -117,6 +117,19 @@ What each step did to the tail:
 - 4 + spin-only idle (auto): p99.9 704.2 → 10.0 µs (-99%), out-ring hop p99.9 40,917 → 3,584 ns, in-ring hop p99.9 604,208 → 3,625 ns, encode+hand-off p50 333 → 167 ns.
 <!-- END:STEPWISE -->
 
+**Reading the table honestly.** Pooled p99.9 for steps 0–3 is driven by a few runs
+with millisecond stalls (single-run p99.9 up to 34.6 ms), so its step-to-step moves
+are mostly noise; the robust comparison is the median single-run p99.9:
+**65.8 µs (Phase 5) → 9.3 µs (Phase 6), about 7x**, and the share of orders slower
+than 20 µs fell from 0.47% to 0.03%. Step 2 (fd replay I/O) removed the rx/tx lock
+(strace: futex 12,693 + 7,805 → 3 + 0) but on its own raised the in-ring hop p50
+from 83 to 875 ns: with the yield-based idle wait still on, the strategy thread is
+often not spinning when a message arrives. Step 4 (spin-only idle on ≥ 8 CPUs) is
+the change that removes that wait; with it every hop is back to 83 ns at p50 and
+~3.6 µs at p99.9, and all 9 runs land between 6.1 and 14.2 µs. Steps 1–3 matter
+mainly for CPU on the tx thread (flame graphs, §1) and syscalls (§2); the
+idle-wait change is what cut the tail.
+
 ### 3.1 Why the idle rule depends on the core count (2-vCPU Linux VM)
 
 On the 2-vCPU development VM, three busy threads (rx, tx, strategy) and the feed
