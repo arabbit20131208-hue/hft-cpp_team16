@@ -1,4 +1,4 @@
-# Team 16 HFT client — Phases 4–5: gateway + strategy processes, low-latency build
+# Team 16 HFT client — Phases 4–6: gateway + strategy processes, low-latency build, tail fixes
 
 This directory is our current bot. It is two processes that talk over lock-free
 rings in POSIX shared memory:
@@ -59,6 +59,9 @@ cmake --build build_phase4 -j
 pip install websockets                       # for the live crash test
 ctest --test-dir build_phase4 --output-on-failure
 
+# AddressSanitizer + UndefinedBehaviorSanitizer build (Phase 6)
+cmake -S hft/cpp_client -B build_asan -DHFT_ASAN=ON && cmake --build build_asan -j && ctest --test-dir build_asan
+
 # ThreadSanitizer build (both processes and IXWebSocket instrumented)
 cmake -S hft/cpp_client -B build_tsan -DHFT_TSAN=ON && cmake --build build_tsan -j
 ctest --test-dir build_tsan
@@ -94,7 +97,9 @@ Settings (environment):
 | `PIN` | 1 | `PIN=0` turns pinning / QoS off |
 | `FAST_DECODE` | 1 | `0` = Phase 4 SAX decode for every frame |
 | `LOG_IMMEDIATE` | 0 | `1` = write each LAT/PROF line at once (Phase 4 behaviour) instead of buffering |
-| `IDLE_SPINS` | 4096 | spins before an idle thread yields |
+| `IDLE_SPINS` | never yield with ≥ 8 CPUs, else 4096 | empty polls before an idle hot thread yields (Phase 6; `4096` = Phase 5) |
+| `REPLAY_IO` | `fd` | `stdio` = Phase 5 `std::cin`/`std::cout` replay I/O (rx and tx then share stdout's lock) |
+| `LOG_THREAD` | 1 | `0` = format and write LAT/PROF on the tx thread (Phase 5) instead of a cold logger thread |
 
 On exit the gateway prints `[gateway]` (including `fast_books` / `fast_fallbacks`), `[ipc] out-ring` and tick-to-trade lines.
 The strategy prints `[strategy]`, `[ipc] in-ring`, `[quota]`, `[book]` and `[queue]` lines.
@@ -106,4 +111,11 @@ in-ring hop, strategy, out-ring hop, encode+send, and total (ns).
 ```bash
 python3 Phase_5/scripts/phase5_bench.py          # ~15 min; fills Phase_5/Phase5_Report.md
 python3 Phase_5/scripts/colocation_model.py --default-ms D --colo-ms C --price P
+```
+
+## Phase 6 measurements (tail)
+
+```bash
+python3 Phase_6/scripts/phase6_bench.py     # ~15 min; p99.9 before/after, fills Phase_6/Phase6_Report.md
+python3 Phase_6/scripts/linux_profile.py    # Linux only: flame graphs, page faults, syscalls per thread
 ```

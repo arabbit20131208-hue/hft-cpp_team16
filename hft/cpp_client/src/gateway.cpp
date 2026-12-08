@@ -16,15 +16,20 @@
 #include <atomic>
 #include <csignal>
 #include <cstdio>
+#include <cerrno>
 #include <cstdlib>
+#include <cstring>
+#include <memory>
 #include <iostream>
 #include <mutex>
 #include <string>
 #include <thread>
+#include <type_traits>
 #include <vector>
 
 #include <spawn.h>
 #include <sys/wait.h>
+#include <unistd.h>
 
 #include <ixwebsocket/IXWebSocket.h>
 #include <nlohmann/json.hpp>
@@ -61,7 +66,31 @@ struct Config {
   bool fast_decode = true;     // FAST_DECODE=0: nlohmann SAX for every book_snapshot
   bool buffered_log = true;    // LOG_IMMEDIATE=1: one stderr write per order (Phase 4 behaviour)
   int rx_core = -1, tx_core = -1;  // GATEWAY_RX_CORE / GATEWAY_TX_CORE (Linux affinity)
+  // Phase 6 switches (tail fixes; each can be turned off for the before/after log).
+  bool replay_fd = true;   // REPLAY_IO=stdio: Phase 5 std::cin/std::cout replay I/O
+  bool log_thread = true;  // LOG_THREAD=0: format + write LAT/PROF on the tx thread (Phase 5)
 };
+
+// One LAT/PROF record, handed from the tx thread to the logger thread.
+struct LogRec {
+  char symbol[16];
+  std::int64_t t_recv, t_in_push, t_in_pop, t_out_push, t_pop, t_sent;
+};
+static_assert(std::is_trivially_copyable<LogRec>::value, "LogRec is copied through a ring");
+
+// write(2) all of [p, p+n), retrying on EINTR / short writes. False on error.
+bool write_all(int fd, const char* p, std::size_t n) {
+  while (n > 0) {
+    const ssize_t w = ::write(fd, p, n);
+    if (w < 0) {
+      if (errno == EINTR) continue;
+      return false;
+    }
+    p += w;
+    n -= static_cast<std::size_t>(w);
+  }
+  return true;
+}
 
 std::atomic<bool> g_stop{false};
 void on_signal(int) { g_stop.store(true); }
@@ -128,7 +157,8 @@ class Gateway {
   }
 
   int run_live();
-  int run_replay(std::istream& in, std::ostream& out);
+  int run_replay(std::istream& in, std::ostream& out);  // REPLAY_IO=stdio (Phase 5)
+  int run_replay_fd(int in_fd, int out_fd);              // Phase 6 default
 
  private:
   bool start();
@@ -139,6 +169,8 @@ class Gateway {
   void push_resync();
   void decode_other(const std::string& raw);
   void tx_loop();
+  void log_loop();
+  void format_log(const LogRec& r, std::string& out) const;
   void deliver(const OutMsg& m);
   void flush_through(std::uint64_t seq, bool seq_answered);
   void supervise_loop();
@@ -157,7 +189,7 @@ class Gateway {
   std::atomic<bool> strategy_up_{false};
   std::atomic<bool> resync_pending_{false};
   std::atomic<int> child_{-1};
-  std::thread tx_thread_, sup_thread_;
+  std::thread tx_thread_, sup_thread_, log_thread_;
 
   // Each thread's state starts on its own cache line (no false sharing).
   // rx thread
@@ -172,11 +204,19 @@ class Gateway {
   std::string log_;  // LAT/PROF lines, written to stderr in large chunks
   void log_flush();
   std::ostream* out_ = nullptr;
+  int out_fd_ = -1;      // Phase 6 replay output: raw fd, no stdio lock shared with rx
+  std::string out_buf_;  // lines answered by one flush_through, written with one write(2)
+  long long log_dropped_ = 0;  // LAT/PROF records lost because the logger fell behind
   std::string line_;
   std::atomic<std::uint64_t> next_line_{1};
   std::atomic<std::uint64_t> force_through_{0};
   long long orders_sent_ = 0, lost_lines_ = 0;
   hft::LatencyHist ipc_out_, tick_to_trade_;
+
+  // tx -> logger thread (cold): records go through a ring, the logger formats and writes
+  std::unique_ptr<::ShmSpsc<LogRec, 16384>> log_ring_;
+  std::atomic<bool> log_stop_{false};
+  std::string log_out_;  // logger thread only
 
   // supervisor
   alignas(64) std::atomic<long long> restarts_{0}, killswitch_cancels_{0};
@@ -204,6 +244,12 @@ bool Gateway::start() {
     std::this_thread::sleep_for(std::chrono::milliseconds(2));
   }
   strategy_up_.store(true);
+  if (cfg_.log_thread) {
+    log_ring_ = std::make_unique<::ShmSpsc<LogRec, 16384>>();
+    log_ring_->init();
+    log_out_.reserve(1 << 20);
+    log_thread_ = std::thread([this] { log_loop(); });
+  }
   tx_thread_ = std::thread([this] { tx_loop(); });
   sup_thread_ = std::thread([this] { supervise_loop(); });
   return true;
@@ -225,12 +271,17 @@ void Gateway::finish() {
     }
   }
   if (tx_thread_.joinable()) tx_thread_.join();
+  log_stop_.store(true, std::memory_order_release);
+  if (log_thread_.joinable()) log_thread_.join();
   std::fprintf(stderr,
                "[gateway] frames=%lld books_pushed=%lld dropped_ring_full=%lld "
                "dropped_strategy_down=%lld orders_sent=%lld lost_lines=%lld\n",
                frames_, books_pushed_, dropped_full_, dropped_down_, orders_sent_, lost_lines_);
   std::fprintf(stderr, "[gateway] fast_decode=%d fast_books=%lld fast_fallbacks=%lld buffered_log=%d\n",
                cfg_.fast_decode ? 1 : 0, fast_books_, fast_fallbacks_, cfg_.buffered_log ? 1 : 0);
+  std::fprintf(stderr, "[gateway] replay_io=%s log_thread=%d log_dropped=%lld idle_spins=%u\n",
+               cfg_.replay_fd ? "fd" : "stdio", cfg_.log_thread ? 1 : 0, log_dropped_,
+               hft::idle_spin_limit());
   std::fprintf(stderr, "[gateway] strategy_restarts=%lld killswitch_cancels=%lld last_recovery_ms=%.1f\n",
                restarts_.load(), killswitch_cancels_.load(), last_recovery_ns_.load() / 1e6);
   ipc_out_.print("[ipc] out-ring one-way");
@@ -280,6 +331,62 @@ int Gateway::run_replay(std::istream& in, std::ostream& out) {
   std::string raw;
   raw.reserve(1 << 20);
   while (!g_stop.load() && std::getline(in, raw)) ingest(raw);
+  // Wait for every line to be answered. A line lost with a crashed strategy is
+  // answered "[]" when a later line completes; if the very last one was lost,
+  // force it out once the pipeline has gone quiet.
+  std::uint64_t seen = 0;
+  std::int64_t quiet_since = hft::now_ns();
+  while (next_line_.load() <= seq_ && !g_stop.load()) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    const std::uint64_t now_line = next_line_.load();
+    if (now_line != seen) {
+      seen = now_line;
+      quiet_since = hft::now_ns();
+    } else if (hft::now_ns() - quiet_since > 2'000'000'000 && r_->in.empty() &&
+               strategy_up_.load()) {
+      force_through_.store(seq_);
+    }
+  }
+  finish();
+  return 0;
+}
+
+// Phase 6: the same loop on raw file descriptors. With std::cin/std::cout the
+// rx thread's getline() flushes the tied std::cout (cin.tie() == &cout), which
+// takes stdout's FILE lock that the tx thread holds while it writes answers:
+// the two hot threads contended on one lock (~20,000 futex calls per run in
+// strace). Here rx only read(2)s stdin and tx only write(2)s stdout.
+int Gateway::run_replay_fd(int in_fd, int out_fd) {
+  out_fd_ = out_fd;
+  out_buf_.reserve(1 << 16);
+  if (!start()) return 1;
+  std::string raw;
+  raw.reserve(1 << 20);
+  std::vector<char> buf(1 << 20);
+  std::size_t have = 0;  // bytes in buf not yet consumed
+  bool eof = false;
+  while (!g_stop.load() && !eof) {
+    const ssize_t r = ::read(in_fd, buf.data() + have, buf.size() - have);
+    if (r < 0) {
+      if (errno == EINTR) continue;
+      break;
+    }
+    if (r == 0) eof = true;
+    have += static_cast<std::size_t>(r);
+    std::size_t start = 0;
+    for (;;) {
+      const void* nl = std::memchr(buf.data() + start, '\n', have - start);
+      if (!nl && !(eof && start < have)) break;
+      const std::size_t end = nl ? static_cast<std::size_t>(static_cast<const char*>(nl) - buf.data()) : have;
+      raw.assign(buf.data() + start, end - start);
+      ingest(raw);
+      start = nl ? end + 1 : have;
+      if (start >= have) break;
+    }
+    std::memmove(buf.data(), buf.data() + start, have - start);  // keep a partial last line
+    have -= start;
+    if (have == buf.size()) buf.resize(buf.size() * 2);  // a line longer than the buffer
+  }
   // Wait for every line to be answered. A line lost with a crashed strategy is
   // answered "[]" when a later line completes; if the very last one was lost,
   // force it out once the pipeline has gone quiet.
@@ -517,6 +624,44 @@ void Gateway::tx_loop() {
   log_flush();
 }
 
+// Logger thread (Phase 6): not pinned, sleeps 1 ms when there is nothing to do.
+// Formats LAT/PROF exactly as the tx thread used to and writes in large chunks.
+void Gateway::format_log(const LogRec& r, std::string& out) const {
+  char buf[192];
+  char sym[17];
+  std::memcpy(sym, r.symbol, 16);
+  sym[16] = 0;
+  int n = std::snprintf(buf, sizeof(buf), "LAT %s %.3f\n", sym, (r.t_sent - r.t_recv) / 1000.0);
+  if (cfg_.profile)  // rx decode | in-ring | strategy | out-ring | encode+send | total (ns)
+    n += std::snprintf(buf + n, sizeof(buf) - static_cast<std::size_t>(n), "PROF %lld %lld %lld %lld %lld %lld\n",
+                       static_cast<long long>(r.t_in_push - r.t_recv), static_cast<long long>(r.t_in_pop - r.t_in_push),
+                       static_cast<long long>(r.t_out_push - r.t_in_pop), static_cast<long long>(r.t_pop - r.t_out_push),
+                       static_cast<long long>(r.t_sent - r.t_pop), static_cast<long long>(r.t_sent - r.t_recv));
+  out.append(buf, static_cast<std::size_t>(n));
+}
+
+void Gateway::log_loop() {
+  LogRec rec;
+  for (;;) {
+    const bool stopping = log_stop_.load(std::memory_order_acquire);
+    bool any = false;
+    while (log_ring_->pop(rec)) {
+      format_log(rec, log_out_);
+      any = true;
+      if (log_out_.size() > (1 << 18)) {
+        write_all(2, log_out_.data(), log_out_.size());
+        log_out_.clear();
+      }
+    }
+    if (!log_out_.empty()) {
+      write_all(2, log_out_.data(), log_out_.size());
+      log_out_.clear();
+    }
+    if (stopping) break;  // the tx thread has been joined: the ring is final
+    if (!any) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+}
+
 void Gateway::log_flush() {
   if (log_.empty()) return;
   std::fwrite(log_.data(), 1, log_.size(), stderr);
@@ -558,8 +703,23 @@ void Gateway::deliver(const OutMsg& m) {
   const std::int64_t t_sent = hft::now_ns();
   ++orders_sent_;
   tick_to_trade_.add(t_sent - m.t_recv_ns);
-  // Logged into a buffer: the write(2) happens when the tx thread is idle, not
-  // between two orders.
+  if (cfg_.log_thread) {  // Phase 6: a ~100-byte copy into a ring; formatting and write(2) elsewhere
+    if (LogRec* r = log_ring_->claim()) {
+      std::memcpy(r->symbol, m.symbol, sizeof(r->symbol));
+      r->t_recv = m.t_recv_ns;
+      r->t_in_push = m.t_in_push_ns;
+      r->t_in_pop = m.t_in_pop_ns;
+      r->t_out_push = m.t_out_push_ns;
+      r->t_pop = t_pop;
+      r->t_sent = t_sent;
+      log_ring_->commit();
+    } else {
+      ++log_dropped_;  // never block the hot path on logging
+    }
+    return;
+  }
+  // Phase 5: logged into a buffer: the write(2) happens when the tx thread is
+  // idle, not between two orders.
   char buf[192];
   int n = std::snprintf(buf, sizeof(buf), "LAT %s %.3f\n", m.symbol, (t_sent - m.t_recv_ns) / 1000.0);
   if (cfg_.profile)  // rx decode | in-ring | strategy | out-ring | encode+send | total (ns)
@@ -580,7 +740,20 @@ void Gateway::deliver(const OutMsg& m) {
 // and are answered with whatever was collected, usually "[]".
 void Gateway::flush_through(std::uint64_t seq, bool seq_answered) {
   std::uint64_t next = next_line_.load();
-  if (!out_ || seq < next) return;
+  if ((!out_ && out_fd_ < 0) || seq < next) return;
+  if (out_fd_ >= 0) {  // Phase 6: collect, then one write(2), no stdio lock
+    out_buf_.clear();
+    for (; next <= seq; ++next) {
+      if (next < seq || !seq_answered) ++lost_lines_;
+      if (line_.empty()) line_ = "[";
+      line_ += "]\n";
+      out_buf_ += line_;
+      line_.clear();
+    }
+    write_all(out_fd_, out_buf_.data(), out_buf_.size());
+    next_line_.store(next);
+    return;
+  }
   for (; next <= seq; ++next) {
     if (next < seq || !seq_answered) ++lost_lines_;
     if (line_.empty()) line_ = "[";
@@ -723,6 +896,8 @@ int main(int argc, char** argv) {
   cfg.shm_name = env_or("HFT_SHM", "/hft16_" + std::to_string(::getpid()));
   cfg.fast_decode = env_or("FAST_DECODE", "1") != "0";
   cfg.buffered_log = env_or("LOG_IMMEDIATE", "0") == "0";
+  cfg.replay_fd = env_or("REPLAY_IO", "fd") != "stdio";
+  cfg.log_thread = env_or("LOG_THREAD", "1") != "0";
   cfg.rx_core = std::atoi(env_or("GATEWAY_RX_CORE", "-1").c_str());
   cfg.tx_core = std::atoi(env_or("GATEWAY_TX_CORE", "-1").c_str());
   for (int i = 1; i < argc; ++i) {
@@ -737,5 +912,6 @@ int main(int argc, char** argv) {
   std::signal(SIGPIPE, SIG_IGN);
 
   Gateway gw(cfg);
-  return cfg.replay ? gw.run_replay(std::cin, std::cout) : gw.run_live();
+  if (!cfg.replay) return gw.run_live();
+  return cfg.replay_fd ? gw.run_replay_fd(0, 1) : gw.run_replay(std::cin, std::cout);
 }

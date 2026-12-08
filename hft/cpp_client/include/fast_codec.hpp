@@ -4,6 +4,7 @@
 // writes the PlaceOrder / CancelOrder wire JSON into reused string buffers.
 #pragma once
 #include <array>
+#include <charconv>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -12,6 +13,13 @@
 #include <string>
 #include <string_view>
 #include <variant>
+
+#ifndef HFT_HAS_FP_TO_CHARS
+#define HFT_HAS_FP_TO_CHARS 0
+#endif
+#ifndef HFT_HAS_FP_FROM_CHARS
+#define HFT_HAS_FP_FROM_CHARS 0
+#endif
 
 #include <nlohmann/json.hpp>
 
@@ -196,11 +204,31 @@ inline void quote(std::string& out, std::string_view s) {
 
 // Shortest of %.15g / %.17g that round-trips, so 99.99 goes out as "99.99"
 // rather than "99.989999999999995".
+//
+// Phase 6: std::to_chars(general, 15) is specified to print exactly what
+// printf("%.15g") prints, without printf's format parsing and locale; the
+// round-trip check uses std::from_chars instead of strtod. Same bytes, ~3.5x
+// faster (perf showed vsnprintf as the tall tower under deliver()). CMake
+// sets HFT_HAS_FP_TO_CHARS / HFT_HAS_FP_FROM_CHARS where the standard library
+// has them (older Apple libc++ lacks floating-point from_chars).
 inline void append_number(std::string& out, double x) {
   char buffer[64];
+#if HFT_HAS_FP_TO_CHARS
+  auto r = std::to_chars(buffer, buffer + sizeof(buffer), x, std::chars_format::general, 15);
+#if HFT_HAS_FP_FROM_CHARS
+  double back = 0;
+  std::from_chars(buffer, r.ptr, back);
+#else
+  *r.ptr = 0;
+  const double back = std::strtod(buffer, nullptr);
+#endif
+  if (back != x) r = std::to_chars(buffer, buffer + sizeof(buffer), x, std::chars_format::general, 17);
+  out.append(buffer, r.ptr);
+#else
   int n = std::snprintf(buffer, sizeof(buffer), "%.15g", x);
   if (std::strtod(buffer, nullptr) != x) n = std::snprintf(buffer, sizeof(buffer), "%.17g", x);
   out.append(buffer, static_cast<std::size_t>(n));
+#endif
 }
 
 struct FastCodec {
@@ -252,8 +280,7 @@ struct FastCodec {
     append_number(out, m.price);
     out += ",\"quantity\":";
     char buffer[16];
-    const int n = std::snprintf(buffer, sizeof(buffer), "%d", m.quantity);
-    out.append(buffer, static_cast<std::size_t>(n));
+    out.append(buffer, std::to_chars(buffer, buffer + sizeof(buffer), m.quantity).ptr);  // int: always available
     out += '}';
   }
   void write(const CancelOrder& m, std::string_view team, std::string& out) const {

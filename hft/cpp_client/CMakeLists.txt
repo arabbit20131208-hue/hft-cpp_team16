@@ -25,12 +25,17 @@ endif()
 
 option(HFT_USE_TLS "Build IXWebSocket with TLS support (needed for wss://)" OFF)
 option(HFT_TSAN "Build everything with ThreadSanitizer (-fsanitize=thread)" OFF)
+option(HFT_ASAN "Phase 6: build everything with AddressSanitizer + UndefinedBehaviorSanitizer" OFF)
 option(HFT_NATIVE "Phase 5: tune our code for this CPU (-march=native / -mcpu=native)" ON)
 option(HFT_LTO "Phase 5: link-time optimization (-flto) for our targets" ON)
 
 if(HFT_TSAN)
   add_compile_options(-fsanitize=thread -g -O1)
   add_link_options(-fsanitize=thread)
+endif()
+if(HFT_ASAN)
+  add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer -g -O1)
+  add_link_options(-fsanitize=address,undefined)
 endif()
 
 include(FetchContent)
@@ -82,14 +87,14 @@ if(HFT_NATIVE AND NOT MSVC)
   endif()
 endif()
 set(HFT_IPO_OK FALSE)
-if(HFT_LTO AND NOT HFT_TSAN)
+if(HFT_LTO AND NOT HFT_TSAN AND NOT HFT_ASAN)
   check_ipo_supported(RESULT HFT_IPO_OK OUTPUT _ipo_msg LANGUAGES CXX)
 endif()
 message(STATUS "HFT: native flag='${HFT_NATIVE_FLAG}' LTO=${HFT_IPO_OK}")
 
 # -O3 + native tuning + LTO for one target.
 function(hft_optimize target)
-  if(NOT MSVC AND NOT HFT_TSAN)
+  if(NOT MSVC AND NOT HFT_TSAN AND NOT HFT_ASAN)
     target_compile_options(${target} PRIVATE $<$<CONFIG:Release>:-O3> ${HFT_NATIVE_FLAG})
   endif()
   if(HFT_IPO_OK)
@@ -101,6 +106,20 @@ function(hft_optimize target)
 endfunction()
 
 set(HFT_INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/include ${CMAKE_CURRENT_SOURCE_DIR}/../../include)
+
+# Phase 6: floating-point std::to_chars / std::from_chars for the order encoder
+# (fast_codec.hpp). Older Apple libc++ lacks from_chars(double); fall back then.
+include(CheckCXXSourceCompiles)
+set(CMAKE_REQUIRED_FLAGS "-std=c++20")
+check_cxx_source_compiles("#include <charconv>
+int main() { char b[32]; auto r = std::to_chars(b, b + 32, 1.5, std::chars_format::general, 15); return r.ptr == b; }"
+  HFT_HAS_FP_TO_CHARS)
+check_cxx_source_compiles("#include <charconv>
+int main() { double d = 0; const char s[] = \"1.5\"; auto r = std::from_chars(s, s + 3, d); return r.ptr == s; }"
+  HFT_HAS_FP_FROM_CHARS)
+unset(CMAKE_REQUIRED_FLAGS)
+add_compile_definitions(HFT_HAS_FP_TO_CHARS=$<BOOL:${HFT_HAS_FP_TO_CHARS}> HFT_HAS_FP_FROM_CHARS=$<BOOL:${HFT_HAS_FP_FROM_CHARS}>)
+message(STATUS "HFT: fp to_chars=${HFT_HAS_FP_TO_CHARS} from_chars=${HFT_HAS_FP_FROM_CHARS}")
 # shm_open lives in librt on older glibc; harmless elsewhere.
 find_library(RT_LIBRARY rt)
 set(HFT_SHM_LIBS Threads::Threads)

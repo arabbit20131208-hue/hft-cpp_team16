@@ -1,0 +1,12 @@
+page faults, whole run (all processes incl. driver and startup): 18616
+page faults in hft_bot/strategy after the first 2 s: 18
+  3  hft_bot: _fini <- __run_exit_handlers <- [unknown]
+  2  strategy: [unknown] <- [unknown] <- _dl_call_fini
+  2  strategy: [unknown] <- __run_exit_handlers <- [unknown]
+  2  hft_bot: [unknown] <- [unknown] <- _dl_call_fini
+  2  hft_bot: [unknown] <- __run_exit_handlers <- [unknown]
+  1  hft_bot: alloc_new_heap <- arena_get2.part.0 <- tcache_init.part.0
+  1  hft_bot: __rpc_thread_destroy <- start_thread <- clone3
+  1  hft_bot: __res_thread_freeres <- start_thread <- clone3
+  1  strategy: std::ostream::flush() <- __cxa_finalize <- [unknown]
+  1  strategy: _IO_fflush <- std::ios_base::Init::~Init() <- __cxa_finalize

@@ -1,0 +1,11 @@
+== Phase 5 I/O (REPLAY_IO=stdio LOG_THREAD=0 IDLE_SPINS=4096)
+  tid 8065: futex=12693, read=3870, write=23, clock_nanosleep=5
+  tid 8066: sched_yield=8117, write=18, read=4, futex=1
+  tid 8067: write=42198, futex=7805, sched_yield=6602
+  tid 8068: clock_nanosleep=826
+== Phase 6 (defaults; IDLE_SPINS=4096 kept so only the I/O differs)
+  tid 8072: sched_yield=715, read=22, clock_nanosleep=13, write=8, futex=3
+  tid 8073: sched_yield=435, write=18, read=4, futex=1
+  tid 8074: write=364, clock_nanosleep=335
+  tid 8075: write=40000, sched_yield=8
+  tid 8076: clock_nanosleep=147

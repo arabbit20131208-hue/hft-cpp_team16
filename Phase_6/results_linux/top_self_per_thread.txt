@@ -1,0 +1,36 @@
+== hft_bot-?/8032
+   43.0%  fastjson::detail::Parser::number
+    7.2%  fastjson::detail::levels
+    6.0%  fastjson::detail::Parser::ws
+    5.3%  __vdso_clock_gettime
+    5.1%  run_replay_fd
+    5.1%  _copy_to_iter
+    4.8%  __memcmp_evex_movbe
+    4.1%  fastjson::decode_book
+== strategy-?/8034
+   35.6%  hft::cpu_relax
+   16.7%  main
+    8.2%  std::__atomic_base<unsigned long>::load
+    8.2%  _mm256_loadu_pd
+    5.1%  hft::now_ns
+    4.4%  __vdso_clock_gettime
+    3.1%  arena::LocalBook::update
+    2.7%  arena::LocalBook::clear
+== hft_bot-?/8036
+   16.3%  hft::cpu_relax
+   12.9%  do_syscall_64
+    9.0%  std::thread::_State_impl<std::thread::_Invoker<std::tuple<(anonymous namespace):
+    8.7%  __GI___libc_write
+    8.3%  __vdso_clock_gettime
+    6.5%  tx_loop
+    5.7%  __GI___pthread_disable_asynccancel
+    5.1%  std::__atomic_base<unsigned long>::load
+== hft_bot-?/8035
+   15.0%  __mpn_divrem
+   14.2%  hack_digit
+   13.3%  __printf_fp_buffer_1
+    8.0%  __printf_buffer
+    7.1%  finish_task_switch.isra.0
+    3.5%  log_loop
+    3.5%  __memcpy_avx512_unaligned_erms
+    3.5%  __strlen_evex

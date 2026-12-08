@@ -38,12 +38,23 @@ inline void cpu_relax() {
 #endif
 }
 
-// Spin for IDLE_SPINS empty polls (default 4096), then yield once. Only used
-// when there is no work, so it never delays a message that is ready.
+// Idle wait of the hot threads (gateway tx, strategy): spin for IDLE_SPINS
+// empty polls, then sched_yield once. Only used when there is no work.
+//
+// Phase 6 default depends on the core budget:
+//  * enough cores (>= 8 logical: rx/tx/strategy + the feed + the OS each get
+//    one) -> never yield. A yield is a syscall; a message that arrives during
+//    it, or after the OS took the core away, waits for the thread to come back
+//    - that is the 17-23 µs p99.9 ring hop we measured on the Mac while the
+//    p50 hop was 83 ns.
+//  * few cores (this laptop VM has 2) -> 4096 spins then yield (Phase 5), since
+//    a thread that never yields there steals the core its peer needs.
+// IDLE_SPINS=N overrides (IDLE_SPINS=4096 is the Phase 5 behaviour).
 inline unsigned idle_spin_limit() {
   static const unsigned limit = [] {
     const char* v = std::getenv("IDLE_SPINS");
-    return v && *v ? static_cast<unsigned>(std::strtoul(v, nullptr, 10)) : 4096u;
+    if (v && *v) return static_cast<unsigned>(std::strtoul(v, nullptr, 10));
+    return std::thread::hardware_concurrency() >= 8 ? ~0u : 4096u;
   }();
   return limit;
 }
@@ -51,7 +62,8 @@ inline unsigned idle_spin_limit() {
 struct Backoff {
   unsigned spins = 0;
   void idle() {
-    if (++spins < idle_spin_limit()) {
+    if (spins < ~0u) ++spins;  // saturate: "never yield" must not wrap round to a yield
+    if (spins < idle_spin_limit()) {
       cpu_relax();
     } else {
       spins = 0;
