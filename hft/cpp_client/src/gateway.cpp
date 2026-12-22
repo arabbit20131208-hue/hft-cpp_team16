@@ -69,6 +69,7 @@ struct Config {
   // Phase 6 switches (tail fixes; each can be turned off for the before/after log).
   bool replay_fd = true;   // REPLAY_IO=stdio: Phase 5 std::cin/std::cout replay I/O
   bool log_thread = true;  // LOG_THREAD=0: format + write LAT/PROF on the tx thread (Phase 5)
+  bool auction_gate = true;  // AUCTION_GATE=0: auctions/halts count as open (Phase 6)
 };
 
 // One LAT/PROF record, handed from the tx thread to the logger thread.
@@ -551,6 +552,7 @@ void Gateway::decode_other(const std::string& raw) {
   std::string symbol, id, code, text;
   char side = 0;
   int qty = 0, ahead = -1, level_qty = 0;
+  double price = 0;
 
   if (type == "order_ack" || type == "queue_update") {
     kind = type == "order_ack" ? InType::kAck : InType::kQueue;
@@ -564,6 +566,7 @@ void Gateway::decode_other(const std::string& raw) {
   } else if (type == "trade_execution") {
     symbol = m.value("symbol", "");
     qty = m.value("quantity", 0);
+    price = m.value("price", 0.0);  // Phase 7: the strategy marks each fill out
     if (m.value("buyer_id", "") == cfg_.team_id) side = 'b';
     else if (m.value("seller_id", "") == cfg_.team_id) side = 's';
     if (side) {
@@ -571,9 +574,18 @@ void Gateway::decode_other(const std::string& raw) {
       tracker_.on_fill(symbol, side, qty);
     }
   } else if (type == "session_event") {
+    // Phase 7: 1 = continuous trading, 2 = auction or halt (opening/closing
+    // auction, LULD halt, IPO pre-listing): the strategy does not race the
+    // queue then, 0 = closed. Every event is logged so a live session shows
+    // the names the venue actually uses.
     const std::string ev = m.value("event", "");
-    if (ev == "SESSION_OPEN" || ev == "SESSION_PREOPEN") r_->ctl.session_open.store(1);
-    else if (ev == "SESSION_CLOSED") r_->ctl.session_open.store(0);
+    std::fprintf(stderr, "[gateway] session_event %s %s\n", ev.c_str(), m.value("message", "").c_str());
+    const auto has = [&](const char* w) { return ev.find(w) != std::string::npos; };
+    const bool ends = has("END") || has("COMPLETE") || has("UNCROSS") || has("RESUME") || has("CONTINUOUS");
+    const bool auction = !ends && (ev == "SESSION_PREOPEN" || has("AUCTION") || has("HALT"));
+    if (ev == "SESSION_CLOSED") r_->ctl.session_open.store(0);
+    else if (auction) r_->ctl.session_open.store(cfg_.auction_gate ? 2 : 1);  // AUCTION_GATE=0: Phase 6
+    else if (ev == "SESSION_OPEN" || ends) r_->ctl.session_open.store(1);
   } else if (type == "error") {
     code = m.value("code", "");
     text = m.value("message", "");
@@ -594,6 +606,7 @@ void Gateway::decode_other(const std::string& raw) {
     msg.quantity = qty;
     msg.queue_ahead = ahead;
     msg.level_qty = level_qty;
+    msg.price = price;
     msg.bid_count = msg.ask_count = 0;
     ipc::put(msg.symbol, symbol);
     ipc::put(msg.order_id, id);
@@ -898,6 +911,7 @@ int main(int argc, char** argv) {
   cfg.buffered_log = env_or("LOG_IMMEDIATE", "0") == "0";
   cfg.replay_fd = env_or("REPLAY_IO", "fd") != "stdio";
   cfg.log_thread = env_or("LOG_THREAD", "1") != "0";
+  cfg.auction_gate = env_or("AUCTION_GATE", "1") != "0";
   cfg.rx_core = std::atoi(env_or("GATEWAY_RX_CORE", "-1").c_str());
   cfg.tx_core = std::atoi(env_or("GATEWAY_TX_CORE", "-1").c_str());
   for (int i = 1; i < argc; ++i) {

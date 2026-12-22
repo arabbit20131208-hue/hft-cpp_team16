@@ -1,0 +1,1864 @@
+{
+  "seeds": [
+    15,
+    16,
+    17,
+    18,
+    19
+  ],
+  "tapes": [
+    {
+      "steps": 3000,
+      "seed": 15,
+      "lag": 2,
+      "stale": 0.5,
+      "ipo_step": 1650,
+      "symbols": [
+        "NVDA",
+        "AMD",
+        "AAPL",
+        "MSFT",
+        "TSLA",
+        "META",
+        "FPGA"
+      ],
+      "lines_per_venue": 19350,
+      "venue1_stale_books": 9607,
+      "crossed_books": 325
+    },
+    {
+      "steps": 3000,
+      "seed": 16,
+      "lag": 2,
+      "stale": 0.5,
+      "ipo_step": 1650,
+      "symbols": [
+        "NVDA",
+        "AMD",
+        "AAPL",
+        "MSFT",
+        "TSLA",
+        "META",
+        "FPGA"
+      ],
+      "lines_per_venue": 19350,
+      "venue1_stale_books": 9666,
+      "crossed_books": 383
+    },
+    {
+      "steps": 3000,
+      "seed": 17,
+      "lag": 2,
+      "stale": 0.5,
+      "ipo_step": 1650,
+      "symbols": [
+        "NVDA",
+        "AMD",
+        "AAPL",
+        "MSFT",
+        "TSLA",
+        "META",
+        "FPGA"
+      ],
+      "lines_per_venue": 19350,
+      "venue1_stale_books": 9700,
+      "crossed_books": 372
+    },
+    {
+      "steps": 3000,
+      "seed": 18,
+      "lag": 2,
+      "stale": 0.5,
+      "ipo_step": 1650,
+      "symbols": [
+        "NVDA",
+        "AMD",
+        "AAPL",
+        "MSFT",
+        "TSLA",
+        "META",
+        "FPGA"
+      ],
+      "lines_per_venue": 19350,
+      "venue1_stale_books": 9561,
+      "crossed_books": 334
+    },
+    {
+      "steps": 3000,
+      "seed": 19,
+      "lag": 2,
+      "stale": 0.5,
+      "ipo_step": 1650,
+      "symbols": [
+        "NVDA",
+        "AMD",
+        "AAPL",
+        "MSFT",
+        "TSLA",
+        "META",
+        "FPGA"
+      ],
+      "lines_per_venue": 19350,
+      "venue1_stale_books": 9672,
+      "crossed_books": 347
+    }
+  ],
+  "one_venue": {
+    "0 Phase 6 strategy (signal, one side)": [
+      {
+        "orders": 2649,
+        "cancels": 1663,
+        "rejects": 0,
+        "fills": 983,
+        "filled_qty": 983,
+        "fill_rate": 0.3711,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 1.0,
+        "spread_captured": 0.0057,
+        "markout": -0.00262,
+        "markout_ticks": -0.262,
+        "rebates_minus_fees": 1.97,
+        "pnl": 0.13,
+        "max_drawdown": 5.37,
+        "otr": 4.39,
+        "end_inventory": {
+          "META": -5,
+          "AMD": -2,
+          "MSFT": -4,
+          "AAPL": -2,
+          "TSLA": -3,
+          "NVDA": -4,
+          "FPGA": -5
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.09,
+          "AMD": -0.43,
+          "FPGA": 0.15,
+          "META": -0.34,
+          "MSFT": 0.18,
+          "NVDA": -0.26,
+          "TSLA": -0.79
+        },
+        "fills_by_symbol": {
+          "AAPL": 132,
+          "AMD": 160,
+          "FPGA": 103,
+          "META": 167,
+          "MSFT": 128,
+          "NVDA": 134,
+          "TSLA": 159
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=2649 fills=983 held_near_front=2 cancel_behind_touch=1541 cancel_strong_adverse=0 cancel_adverse_far_back=122 ack_timeouts=0 errors=0",
+          "[mm] mode=signal position_limit=5 short_limit=5 size=1 floor=-0.10 skew=1.00 improve_edge=-1.00 markouts=0 avg_markout_ticks=0.000 toxic_on=0 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=5 skipped=1"
+        ]
+      },
+      {
+        "orders": 2858,
+        "cancels": 1756,
+        "rejects": 0,
+        "fills": 1098,
+        "filled_qty": 1098,
+        "fill_rate": 0.3842,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 1.0,
+        "spread_captured": 0.00568,
+        "markout": -0.00212,
+        "markout_ticks": -0.212,
+        "rebates_minus_fees": 2.2,
+        "pnl": -2.62,
+        "max_drawdown": 4.51,
+        "otr": 4.2,
+        "end_inventory": {
+          "TSLA": -3,
+          "META": -5,
+          "NVDA": -1,
+          "AMD": -3,
+          "MSFT": -3,
+          "AAPL": -4,
+          "FPGA": -3
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.27,
+          "AMD": -0.36,
+          "FPGA": -0.24,
+          "META": -0.32,
+          "MSFT": -0.11,
+          "NVDA": -0.23,
+          "TSLA": -0.01
+        },
+        "fills_by_symbol": {
+          "AAPL": 186,
+          "AMD": 153,
+          "FPGA": 71,
+          "META": 167,
+          "MSFT": 159,
+          "NVDA": 165,
+          "TSLA": 197
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=2858 fills=1098 held_near_front=1 cancel_behind_touch=1649 cancel_strong_adverse=0 cancel_adverse_far_back=107 ack_timeouts=0 errors=0",
+          "[mm] mode=signal position_limit=5 short_limit=5 size=1 floor=-0.10 skew=1.00 improve_edge=-1.00 markouts=0 avg_markout_ticks=0.000 toxic_on=0 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=2"
+        ]
+      },
+      {
+        "orders": 2826,
+        "cancels": 1729,
+        "rejects": 0,
+        "fills": 1093,
+        "filled_qty": 1093,
+        "fill_rate": 0.3868,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 1.0,
+        "spread_captured": 0.00573,
+        "markout": -0.00453,
+        "markout_ticks": -0.453,
+        "rebates_minus_fees": 2.19,
+        "pnl": -0.64,
+        "max_drawdown": 3.92,
+        "otr": 4.17,
+        "end_inventory": {
+          "TSLA": 1,
+          "MSFT": -3,
+          "NVDA": -4,
+          "META": -5,
+          "AMD": -3,
+          "AAPL": -4,
+          "FPGA": -1
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.14,
+          "AMD": -0.54,
+          "FPGA": -0.8,
+          "META": -0.68,
+          "MSFT": -0.23,
+          "NVDA": -0.37,
+          "TSLA": -0.54
+        },
+        "fills_by_symbol": {
+          "AAPL": 148,
+          "AMD": 189,
+          "FPGA": 69,
+          "META": 189,
+          "MSFT": 173,
+          "NVDA": 156,
+          "TSLA": 169
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=2826 fills=1093 held_near_front=2 cancel_behind_touch=1599 cancel_strong_adverse=0 cancel_adverse_far_back=130 ack_timeouts=0 errors=0",
+          "[mm] mode=signal position_limit=5 short_limit=5 size=1 floor=-0.10 skew=1.00 improve_edge=-1.00 markouts=0 avg_markout_ticks=0.000 toxic_on=0 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=0"
+        ]
+      },
+      {
+        "orders": 2682,
+        "cancels": 1685,
+        "rejects": 0,
+        "fills": 996,
+        "filled_qty": 996,
+        "fill_rate": 0.3714,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 1.0,
+        "spread_captured": 0.00578,
+        "markout": -0.00204,
+        "markout_ticks": -0.204,
+        "rebates_minus_fees": 1.99,
+        "pnl": -1.92,
+        "max_drawdown": 4.77,
+        "otr": 4.38,
+        "end_inventory": {
+          "META": -4,
+          "AMD": -4,
+          "MSFT": -4,
+          "TSLA": 1,
+          "NVDA": -5,
+          "FPGA": -4
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.13,
+          "AMD": -0.25,
+          "FPGA": -0.29,
+          "META": -0.58,
+          "MSFT": -0.08,
+          "NVDA": -0.04,
+          "TSLA": -0.05
+        },
+        "fills_by_symbol": {
+          "AAPL": 154,
+          "AMD": 150,
+          "FPGA": 80,
+          "META": 170,
+          "MSFT": 112,
+          "NVDA": 167,
+          "TSLA": 163
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=2682 fills=996 held_near_front=3 cancel_behind_touch=1562 cancel_strong_adverse=0 cancel_adverse_far_back=123 ack_timeouts=0 errors=0",
+          "[mm] mode=signal position_limit=5 short_limit=5 size=1 floor=-0.10 skew=1.00 improve_edge=-1.00 markouts=0 avg_markout_ticks=0.000 toxic_on=0 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=5 skipped=3"
+        ]
+      },
+      {
+        "orders": 2767,
+        "cancels": 1722,
+        "rejects": 0,
+        "fills": 1043,
+        "filled_qty": 1043,
+        "fill_rate": 0.3769,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 1.0,
+        "spread_captured": 0.00566,
+        "markout": -0.00232,
+        "markout_ticks": -0.232,
+        "rebates_minus_fees": 2.09,
+        "pnl": 3.2,
+        "max_drawdown": 3.95,
+        "otr": 4.3,
+        "end_inventory": {
+          "AAPL": -4,
+          "MSFT": -3,
+          "NVDA": -2,
+          "AMD": -5,
+          "FPGA": -5
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": 0.04,
+          "AMD": -0.13,
+          "FPGA": 0.06,
+          "META": -0.14,
+          "MSFT": -0.08,
+          "NVDA": -0.27,
+          "TSLA": -0.9
+        },
+        "fills_by_symbol": {
+          "AAPL": 150,
+          "AMD": 177,
+          "FPGA": 93,
+          "META": 148,
+          "MSFT": 141,
+          "NVDA": 162,
+          "TSLA": 172
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=2767 fills=1043 held_near_front=0 cancel_behind_touch=1614 cancel_strong_adverse=0 cancel_adverse_far_back=108 ack_timeouts=0 errors=0",
+          "[mm] mode=signal position_limit=5 short_limit=5 size=1 floor=-0.10 skew=1.00 improve_edge=-1.00 markouts=0 avg_markout_ticks=0.000 toxic_on=0 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=2"
+        ]
+      }
+    ],
+    "1 + two-sided MM + inventory skew": [
+      {
+        "orders": 5530,
+        "cancels": 3377,
+        "rejects": 0,
+        "fills": 2148,
+        "filled_qty": 2148,
+        "fill_rate": 0.3884,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 1.0,
+        "spread_captured": 0.00578,
+        "markout": -0.00295,
+        "markout_ticks": -0.295,
+        "rebates_minus_fees": 4.3,
+        "pnl": -4.51,
+        "max_drawdown": 7.03,
+        "otr": 4.15,
+        "end_inventory": {
+          "MSFT": -3,
+          "TSLA": -3,
+          "META": -3,
+          "AMD": -1,
+          "AAPL": -2,
+          "NVDA": -5,
+          "FPGA": -5
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.18,
+          "AMD": -0.25,
+          "FPGA": -0.05,
+          "META": -0.37,
+          "MSFT": 0.03,
+          "NVDA": -0.12,
+          "TSLA": -0.88
+        },
+        "fills_by_symbol": {
+          "AAPL": 292,
+          "AMD": 313,
+          "FPGA": 199,
+          "META": 373,
+          "MSFT": 285,
+          "NVDA": 311,
+          "TSLA": 375
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=5530 fills=2148 held_near_front=6 cancel_behind_touch=2950 cancel_strong_adverse=0 cancel_adverse_far_back=427 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=-1.00 markouts=0 avg_markout_ticks=0.000 toxic_on=0 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=152"
+        ]
+      },
+      {
+        "orders": 5609,
+        "cancels": 3434,
+        "rejects": 0,
+        "fills": 2169,
+        "filled_qty": 2169,
+        "fill_rate": 0.3867,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 1.0,
+        "spread_captured": 0.00575,
+        "markout": -0.00337,
+        "markout_ticks": -0.337,
+        "rebates_minus_fees": 4.34,
+        "pnl": -3.14,
+        "max_drawdown": 4.42,
+        "otr": 4.17,
+        "end_inventory": {
+          "TSLA": -4,
+          "META": -6,
+          "NVDA": -3,
+          "AAPL": 2,
+          "MSFT": -3,
+          "FPGA": -5
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.29,
+          "AMD": -0.28,
+          "FPGA": -0.55,
+          "META": -0.42,
+          "MSFT": -0.29,
+          "NVDA": -0.37,
+          "TSLA": -0.25
+        },
+        "fills_by_symbol": {
+          "AAPL": 312,
+          "AMD": 312,
+          "FPGA": 167,
+          "META": 368,
+          "MSFT": 297,
+          "NVDA": 335,
+          "TSLA": 378
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=5609 fills=2169 held_near_front=6 cancel_behind_touch=3025 cancel_strong_adverse=0 cancel_adverse_far_back=409 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=-1.00 markouts=0 avg_markout_ticks=0.000 toxic_on=0 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=159"
+        ]
+      },
+      {
+        "orders": 5520,
+        "cancels": 3359,
+        "rejects": 0,
+        "fills": 2158,
+        "filled_qty": 2158,
+        "fill_rate": 0.3909,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 1.0,
+        "spread_captured": 0.00576,
+        "markout": -0.00377,
+        "markout_ticks": -0.377,
+        "rebates_minus_fees": 4.32,
+        "pnl": -2.33,
+        "max_drawdown": 4.64,
+        "otr": 4.11,
+        "end_inventory": {
+          "AAPL": -6,
+          "NVDA": -3,
+          "TSLA": 1,
+          "META": -4,
+          "AMD": -3,
+          "FPGA": 1
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.19,
+          "AMD": -0.46,
+          "FPGA": -0.79,
+          "META": -0.47,
+          "MSFT": -0.14,
+          "NVDA": -0.26,
+          "TSLA": -0.45
+        },
+        "fills_by_symbol": {
+          "AAPL": 296,
+          "AMD": 319,
+          "FPGA": 197,
+          "META": 366,
+          "MSFT": 316,
+          "NVDA": 311,
+          "TSLA": 353
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=5520 fills=2158 held_near_front=6 cancel_behind_touch=2917 cancel_strong_adverse=0 cancel_adverse_far_back=442 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=-1.00 markouts=0 avg_markout_ticks=0.000 toxic_on=0 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=194"
+        ]
+      },
+      {
+        "orders": 5536,
+        "cancels": 3457,
+        "rejects": 0,
+        "fills": 2077,
+        "filled_qty": 2077,
+        "fill_rate": 0.3752,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 1.0,
+        "spread_captured": 0.0058,
+        "markout": -0.0021,
+        "markout_ticks": -0.21,
+        "rebates_minus_fees": 4.15,
+        "pnl": -2.27,
+        "max_drawdown": 5.31,
+        "otr": 4.33,
+        "end_inventory": {
+          "NVDA": -7,
+          "AMD": -2,
+          "META": -5,
+          "AAPL": -2,
+          "MSFT": -4,
+          "TSLA": 3,
+          "FPGA": -4
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.14,
+          "AMD": -0.2,
+          "FPGA": -0.48,
+          "META": -0.46,
+          "MSFT": -0.1,
+          "NVDA": -0.07,
+          "TSLA": -0.09
+        },
+        "fills_by_symbol": {
+          "AAPL": 282,
+          "AMD": 306,
+          "FPGA": 184,
+          "META": 367,
+          "MSFT": 266,
+          "NVDA": 325,
+          "TSLA": 347
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=5536 fills=2077 held_near_front=8 cancel_behind_touch=3033 cancel_strong_adverse=0 cancel_adverse_far_back=424 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=-1.00 markouts=0 avg_markout_ticks=0.000 toxic_on=0 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=164"
+        ]
+      },
+      {
+        "orders": 5516,
+        "cancels": 3410,
+        "rejects": 0,
+        "fills": 2101,
+        "filled_qty": 2101,
+        "fill_rate": 0.3809,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 1.0,
+        "spread_captured": 0.00579,
+        "markout": -0.00306,
+        "markout_ticks": -0.306,
+        "rebates_minus_fees": 4.2,
+        "pnl": -1.18,
+        "max_drawdown": 4.75,
+        "otr": 4.25,
+        "end_inventory": {
+          "AAPL": -5,
+          "NVDA": -2,
+          "MSFT": -2,
+          "TSLA": -5,
+          "META": 4,
+          "AMD": -2,
+          "FPGA": -1
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.09,
+          "AMD": -0.34,
+          "FPGA": -0.49,
+          "META": -0.23,
+          "MSFT": -0.19,
+          "NVDA": -0.24,
+          "TSLA": -0.62
+        },
+        "fills_by_symbol": {
+          "AAPL": 301,
+          "AMD": 306,
+          "FPGA": 173,
+          "META": 380,
+          "MSFT": 278,
+          "NVDA": 322,
+          "TSLA": 341
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=5516 fills=2101 held_near_front=2 cancel_behind_touch=2964 cancel_strong_adverse=0 cancel_adverse_far_back=446 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=-1.00 markouts=0 avg_markout_ticks=0.000 toxic_on=0 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=196"
+        ]
+      }
+    ],
+    "2 + markout toxicity filter": [
+      {
+        "orders": 4034,
+        "cancels": 2552,
+        "rejects": 0,
+        "fills": 1476,
+        "filled_qty": 1476,
+        "fill_rate": 0.3659,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 1.0,
+        "spread_captured": 0.00574,
+        "markout": -0.00235,
+        "markout_ticks": -0.235,
+        "rebates_minus_fees": 2.95,
+        "pnl": -2.04,
+        "max_drawdown": 5.4,
+        "otr": 4.46,
+        "end_inventory": {
+          "MSFT": -3,
+          "TSLA": -3,
+          "META": -4,
+          "AMD": -1,
+          "AAPL": -2,
+          "NVDA": -5,
+          "FPGA": -2
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.18,
+          "AMD": -0.22,
+          "FPGA": 0.05,
+          "META": -0.36,
+          "MSFT": 0.1,
+          "NVDA": -0.1,
+          "TSLA": -0.89
+        },
+        "fills_by_symbol": {
+          "AAPL": 218,
+          "AMD": 225,
+          "FPGA": 134,
+          "META": 222,
+          "MSFT": 253,
+          "NVDA": 211,
+          "TSLA": 213
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=4034 fills=1476 held_near_front=4 cancel_behind_touch=2161 cancel_strong_adverse=0 cancel_adverse_far_back=391 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=-1.00 markouts=1468 avg_markout_ticks=-0.237 toxic_on=124 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=49"
+        ]
+      },
+      {
+        "orders": 3918,
+        "cancels": 2512,
+        "rejects": 0,
+        "fills": 1403,
+        "filled_qty": 1403,
+        "fill_rate": 0.3581,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 1.0,
+        "spread_captured": 0.00576,
+        "markout": -0.00297,
+        "markout_ticks": -0.297,
+        "rebates_minus_fees": 2.81,
+        "pnl": -1.47,
+        "max_drawdown": 3.6,
+        "otr": 4.58,
+        "end_inventory": {
+          "TSLA": -2,
+          "META": -5,
+          "AMD": -2,
+          "AAPL": -1,
+          "MSFT": -2,
+          "FPGA": -3
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.25,
+          "AMD": -0.22,
+          "FPGA": -0.33,
+          "META": -0.25,
+          "MSFT": -0.34,
+          "NVDA": -0.28,
+          "TSLA": -0.43
+        },
+        "fills_by_symbol": {
+          "AAPL": 215,
+          "AMD": 230,
+          "FPGA": 95,
+          "META": 241,
+          "MSFT": 194,
+          "NVDA": 202,
+          "TSLA": 226
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=3918 fills=1403 held_near_front=2 cancel_behind_touch=2136 cancel_strong_adverse=0 cancel_adverse_far_back=376 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=-1.00 markouts=1401 avg_markout_ticks=-0.296 toxic_on=143 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=31"
+        ]
+      },
+      {
+        "orders": 3832,
+        "cancels": 2408,
+        "rejects": 0,
+        "fills": 1421,
+        "filled_qty": 1421,
+        "fill_rate": 0.3708,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 1.0,
+        "spread_captured": 0.00575,
+        "markout": -0.00338,
+        "markout_ticks": -0.338,
+        "rebates_minus_fees": 2.84,
+        "pnl": 0.98,
+        "max_drawdown": 2.92,
+        "otr": 4.39,
+        "end_inventory": {
+          "AAPL": -6,
+          "MSFT": -4,
+          "NVDA": -1,
+          "TSLA": 3,
+          "META": -2,
+          "AMD": -1
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.1,
+          "AMD": -0.49,
+          "FPGA": -0.22,
+          "META": -0.59,
+          "MSFT": -0.15,
+          "NVDA": -0.41,
+          "TSLA": -0.39
+        },
+        "fills_by_symbol": {
+          "AAPL": 230,
+          "AMD": 203,
+          "FPGA": 112,
+          "META": 220,
+          "MSFT": 234,
+          "NVDA": 183,
+          "TSLA": 239
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=3832 fills=1421 held_near_front=4 cancel_behind_touch=2059 cancel_strong_adverse=1 cancel_adverse_far_back=348 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=-1.00 markouts=1417 avg_markout_ticks=-0.334 toxic_on=120 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=31"
+        ]
+      },
+      {
+        "orders": 4115,
+        "cancels": 2628,
+        "rejects": 0,
+        "fills": 1485,
+        "filled_qty": 1485,
+        "fill_rate": 0.3609,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 1.0,
+        "spread_captured": 0.00575,
+        "markout": -0.00159,
+        "markout_ticks": -0.159,
+        "rebates_minus_fees": 2.97,
+        "pnl": -1.45,
+        "max_drawdown": 3.78,
+        "otr": 4.54,
+        "end_inventory": {
+          "NVDA": -4,
+          "AMD": -1,
+          "META": -3,
+          "AAPL": -1,
+          "MSFT": -4,
+          "FPGA": -4
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.13,
+          "AMD": -0.07,
+          "FPGA": -0.21,
+          "META": -0.6,
+          "MSFT": -0.08,
+          "NVDA": -0.07,
+          "TSLA": -0.01
+        },
+        "fills_by_symbol": {
+          "AAPL": 243,
+          "AMD": 217,
+          "FPGA": 126,
+          "META": 213,
+          "MSFT": 208,
+          "NVDA": 250,
+          "TSLA": 228
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=4115 fills=1485 held_near_front=3 cancel_behind_touch=2240 cancel_strong_adverse=0 cancel_adverse_far_back=388 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=-1.00 markouts=1482 avg_markout_ticks=-0.159 toxic_on=133 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=48"
+        ]
+      },
+      {
+        "orders": 3970,
+        "cancels": 2517,
+        "rejects": 0,
+        "fills": 1450,
+        "filled_qty": 1450,
+        "fill_rate": 0.3652,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 1.0,
+        "spread_captured": 0.0058,
+        "markout": -0.00258,
+        "markout_ticks": -0.258,
+        "rebates_minus_fees": 2.9,
+        "pnl": 4.57,
+        "max_drawdown": 2.1,
+        "otr": 4.47,
+        "end_inventory": {
+          "AAPL": -6,
+          "TSLA": -1,
+          "META": 2,
+          "AMD": -3,
+          "FPGA": -2
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.12,
+          "AMD": -0.19,
+          "FPGA": -0.23,
+          "META": -0.23,
+          "MSFT": -0.19,
+          "NVDA": -0.25,
+          "TSLA": -0.62
+        },
+        "fills_by_symbol": {
+          "AAPL": 230,
+          "AMD": 217,
+          "FPGA": 122,
+          "META": 258,
+          "MSFT": 198,
+          "NVDA": 218,
+          "TSLA": 207
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=3970 fills=1450 held_near_front=7 cancel_behind_touch=2151 cancel_strong_adverse=1 cancel_adverse_far_back=365 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=-1.00 markouts=1447 avg_markout_ticks=-0.257 toxic_on=135 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=33"
+        ]
+      }
+    ],
+    "3 + price improvement (queue front)": [
+      {
+        "orders": 4394,
+        "cancels": 2375,
+        "rejects": 0,
+        "fills": 2013,
+        "filled_qty": 2013,
+        "fill_rate": 0.4581,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 0.839,
+        "spread_captured": 0.00474,
+        "markout": -0.00172,
+        "markout_ticks": -0.172,
+        "rebates_minus_fees": 4.03,
+        "pnl": -2.53,
+        "max_drawdown": 5.33,
+        "otr": 3.36,
+        "end_inventory": {
+          "AAPL": -1,
+          "TSLA": -3,
+          "META": -1,
+          "AMD": -2,
+          "NVDA": -6,
+          "FPGA": -2
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.07,
+          "AMD": -0.3,
+          "FPGA": -0.07,
+          "META": -0.19,
+          "MSFT": 0.09,
+          "NVDA": 0.02,
+          "TSLA": -0.71
+        },
+        "fills_by_symbol": {
+          "AAPL": 317,
+          "AMD": 276,
+          "FPGA": 134,
+          "META": 337,
+          "MSFT": 350,
+          "NVDA": 312,
+          "TSLA": 287
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=4394 fills=2013 held_near_front=9 cancel_behind_touch=1968 cancel_strong_adverse=0 cancel_adverse_far_back=407 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=0.20 markouts=2007 avg_markout_ticks=-0.171 toxic_on=157 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=50"
+        ]
+      },
+      {
+        "orders": 4360,
+        "cancels": 2348,
+        "rejects": 0,
+        "fills": 2009,
+        "filled_qty": 2009,
+        "fill_rate": 0.4608,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 0.833,
+        "spread_captured": 0.00469,
+        "markout": -0.00178,
+        "markout_ticks": -0.178,
+        "rebates_minus_fees": 4.02,
+        "pnl": -2.17,
+        "max_drawdown": 4.56,
+        "otr": 3.34,
+        "end_inventory": {
+          "TSLA": -2,
+          "META": -5,
+          "NVDA": -1,
+          "AMD": -3,
+          "MSFT": -1,
+          "FPGA": -5
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.38,
+          "AMD": -0.11,
+          "FPGA": -0.09,
+          "META": 0.02,
+          "MSFT": -0.29,
+          "NVDA": -0.29,
+          "TSLA": -0.11
+        },
+        "fills_by_symbol": {
+          "AAPL": 306,
+          "AMD": 315,
+          "FPGA": 131,
+          "META": 375,
+          "MSFT": 283,
+          "NVDA": 301,
+          "TSLA": 298
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=4360 fills=2009 held_near_front=2 cancel_behind_touch=1997 cancel_strong_adverse=0 cancel_adverse_far_back=351 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=0.20 markouts=2005 avg_markout_ticks=-0.177 toxic_on=157 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=45"
+        ]
+      },
+      {
+        "orders": 4371,
+        "cancels": 2305,
+        "rejects": 0,
+        "fills": 2064,
+        "filled_qty": 2064,
+        "fill_rate": 0.4722,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 0.823,
+        "spread_captured": 0.0047,
+        "markout": -0.00203,
+        "markout_ticks": -0.203,
+        "rebates_minus_fees": 4.13,
+        "pnl": -0.84,
+        "max_drawdown": 4.03,
+        "otr": 3.23,
+        "end_inventory": {
+          "AMD": -1,
+          "AAPL": -3,
+          "MSFT": -8,
+          "TSLA": 3,
+          "META": -1,
+          "NVDA": -3,
+          "FPGA": -1
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.12,
+          "AMD": -0.33,
+          "FPGA": -0.72,
+          "META": -0.3,
+          "MSFT": -0.02,
+          "NVDA": -0.2,
+          "TSLA": -0.13
+        },
+        "fills_by_symbol": {
+          "AAPL": 351,
+          "AMD": 293,
+          "FPGA": 109,
+          "META": 317,
+          "MSFT": 370,
+          "NVDA": 315,
+          "TSLA": 309
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=4371 fills=2064 held_near_front=8 cancel_behind_touch=1908 cancel_strong_adverse=0 cancel_adverse_far_back=397 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=0.20 markouts=2060 avg_markout_ticks=-0.201 toxic_on=158 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=39"
+        ]
+      },
+      {
+        "orders": 4478,
+        "cancels": 2416,
+        "rejects": 0,
+        "fills": 2059,
+        "filled_qty": 2059,
+        "fill_rate": 0.4598,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 0.828,
+        "spread_captured": 0.00469,
+        "markout": -0.00129,
+        "markout_ticks": -0.129,
+        "rebates_minus_fees": 4.12,
+        "pnl": 0.46,
+        "max_drawdown": 4.94,
+        "otr": 3.35,
+        "end_inventory": {
+          "NVDA": -4,
+          "TSLA": -2,
+          "META": -6,
+          "AAPL": -2,
+          "MSFT": -5,
+          "FPGA": -4
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.1,
+          "AMD": -0.09,
+          "FPGA": -0.32,
+          "META": -0.54,
+          "MSFT": 0.09,
+          "NVDA": -0.08,
+          "TSLA": -0.04
+        },
+        "fills_by_symbol": {
+          "AAPL": 334,
+          "AMD": 306,
+          "FPGA": 148,
+          "META": 276,
+          "MSFT": 333,
+          "NVDA": 338,
+          "TSLA": 324
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=4478 fills=2059 held_near_front=12 cancel_behind_touch=2035 cancel_strong_adverse=0 cancel_adverse_far_back=381 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=0.20 markouts=2056 avg_markout_ticks=-0.129 toxic_on=173 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=62"
+        ]
+      },
+      {
+        "orders": 4284,
+        "cancels": 2350,
+        "rejects": 0,
+        "fills": 1931,
+        "filled_qty": 1931,
+        "fill_rate": 0.4507,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 0.832,
+        "spread_captured": 0.00475,
+        "markout": -0.00174,
+        "markout_ticks": -0.174,
+        "rebates_minus_fees": 3.86,
+        "pnl": 3.39,
+        "max_drawdown": 2.6,
+        "otr": 3.44,
+        "end_inventory": {
+          "AAPL": -12,
+          "NVDA": -1,
+          "MSFT": 1,
+          "TSLA": -4,
+          "AMD": -2,
+          "META": 2,
+          "FPGA": -1
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": 0.02,
+          "AMD": -0.14,
+          "FPGA": -0.34,
+          "META": -0.06,
+          "MSFT": -0.17,
+          "NVDA": -0.27,
+          "TSLA": -0.48
+        },
+        "fills_by_symbol": {
+          "AAPL": 370,
+          "AMD": 282,
+          "FPGA": 123,
+          "META": 332,
+          "MSFT": 291,
+          "NVDA": 293,
+          "TSLA": 240
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=4284 fills=1931 held_near_front=5 cancel_behind_touch=1953 cancel_strong_adverse=0 cancel_adverse_far_back=397 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=0.20 markouts=1928 avg_markout_ticks=-0.173 toxic_on=157 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=39"
+        ]
+      }
+    ]
+  },
+  "two_venues": {
+    "4 Phase 6 strategy, both venues": [
+      {
+        "orders": 5459,
+        "cancels": 3395,
+        "rejects": 0,
+        "fills": 2056,
+        "filled_qty": 2056,
+        "fill_rate": 0.3766,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 1.0,
+        "spread_captured": 0.00579,
+        "markout": -0.00237,
+        "markout_ticks": -0.237,
+        "rebates_minus_fees": 4.11,
+        "pnl": -2.62,
+        "max_drawdown": 10.61,
+        "otr": 4.31,
+        "end_inventory": {
+          "META": -7,
+          "AMD": -7,
+          "AAPL": -2,
+          "MSFT": -8,
+          "TSLA": -4,
+          "NVDA": -8,
+          "FPGA": -10
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.03,
+          "AMD": -0.43,
+          "FPGA": -0.0,
+          "META": -0.24,
+          "MSFT": 0.08,
+          "NVDA": -0.22,
+          "TSLA": -0.63
+        },
+        "fills_by_symbol": {
+          "AAPL": 288,
+          "AMD": 331,
+          "FPGA": 194,
+          "META": 343,
+          "MSFT": 276,
+          "NVDA": 288,
+          "TSLA": 336
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=2649 fills=983 held_near_front=2 cancel_behind_touch=1541 cancel_strong_adverse=0 cancel_adverse_far_back=122 ack_timeouts=0 errors=0",
+          "[mm] mode=signal position_limit=5 short_limit=5 size=1 floor=-0.10 skew=1.00 improve_edge=-1.00 markouts=0 avg_markout_ticks=0.000 toxic_on=0 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=5 skipped=1",
+          "[queue] aware=1 orders=2810 fills=1073 held_near_front=11 cancel_behind_touch=1639 cancel_strong_adverse=0 cancel_adverse_far_back=93 ack_timeouts=0 errors=0",
+          "[mm] mode=signal position_limit=5 short_limit=5 size=1 floor=-0.10 skew=1.00 improve_edge=-1.00 markouts=0 avg_markout_ticks=0.000 toxic_on=0 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=5 skipped=0"
+        ]
+      },
+      {
+        "orders": 5757,
+        "cancels": 3564,
+        "rejects": 0,
+        "fills": 2186,
+        "filled_qty": 2186,
+        "fill_rate": 0.3797,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 1.0,
+        "spread_captured": 0.00571,
+        "markout": -0.00255,
+        "markout_ticks": -0.255,
+        "rebates_minus_fees": 4.37,
+        "pnl": -4.25,
+        "max_drawdown": 6.3,
+        "otr": 4.26,
+        "end_inventory": {
+          "TSLA": -4,
+          "META": -10,
+          "AMD": -6,
+          "MSFT": -3,
+          "AAPL": -8,
+          "FPGA": -7
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.33,
+          "AMD": -0.32,
+          "FPGA": -0.35,
+          "META": -0.3,
+          "MSFT": -0.15,
+          "NVDA": -0.29,
+          "TSLA": -0.11
+        },
+        "fills_by_symbol": {
+          "AAPL": 366,
+          "AMD": 306,
+          "FPGA": 157,
+          "META": 324,
+          "MSFT": 321,
+          "NVDA": 322,
+          "TSLA": 390
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=2858 fills=1098 held_near_front=1 cancel_behind_touch=1649 cancel_strong_adverse=0 cancel_adverse_far_back=107 ack_timeouts=0 errors=0",
+          "[mm] mode=signal position_limit=5 short_limit=5 size=1 floor=-0.10 skew=1.00 improve_edge=-1.00 markouts=0 avg_markout_ticks=0.000 toxic_on=0 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=2",
+          "[queue] aware=1 orders=2899 fills=1088 held_near_front=2 cancel_behind_touch=1716 cancel_strong_adverse=0 cancel_adverse_far_back=92 ack_timeouts=0 errors=0",
+          "[mm] mode=signal position_limit=5 short_limit=5 size=1 floor=-0.10 skew=1.00 improve_edge=-1.00 markouts=0 avg_markout_ticks=0.000 toxic_on=0 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=5 skipped=0"
+        ]
+      },
+      {
+        "orders": 5683,
+        "cancels": 3499,
+        "rejects": 0,
+        "fills": 2176,
+        "filled_qty": 2176,
+        "fill_rate": 0.3829,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 1.0,
+        "spread_captured": 0.00574,
+        "markout": -0.00348,
+        "markout_ticks": -0.348,
+        "rebates_minus_fees": 4.35,
+        "pnl": -2.27,
+        "max_drawdown": 7.47,
+        "otr": 4.22,
+        "end_inventory": {
+          "TSLA": -3,
+          "NVDA": -9,
+          "MSFT": -7,
+          "AAPL": -8,
+          "META": -10,
+          "AMD": -8,
+          "FPGA": 1
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.17,
+          "AMD": -0.46,
+          "FPGA": -0.13,
+          "META": -0.56,
+          "MSFT": -0.17,
+          "NVDA": -0.25,
+          "TSLA": -0.51
+        },
+        "fills_by_symbol": {
+          "AAPL": 288,
+          "AMD": 384,
+          "FPGA": 133,
+          "META": 368,
+          "MSFT": 339,
+          "NVDA": 331,
+          "TSLA": 333
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=2826 fills=1093 held_near_front=2 cancel_behind_touch=1599 cancel_strong_adverse=0 cancel_adverse_far_back=130 ack_timeouts=0 errors=0",
+          "[mm] mode=signal position_limit=5 short_limit=5 size=1 floor=-0.10 skew=1.00 improve_edge=-1.00 markouts=0 avg_markout_ticks=0.000 toxic_on=0 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=0",
+          "[queue] aware=1 orders=2857 fills=1083 held_near_front=2 cancel_behind_touch=1653 cancel_strong_adverse=0 cancel_adverse_far_back=117 ack_timeouts=0 errors=0",
+          "[mm] mode=signal position_limit=5 short_limit=5 size=1 floor=-0.10 skew=1.00 improve_edge=-1.00 markouts=0 avg_markout_ticks=0.000 toxic_on=0 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=5 skipped=1"
+        ]
+      },
+      {
+        "orders": 5596,
+        "cancels": 3538,
+        "rejects": 0,
+        "fills": 2055,
+        "filled_qty": 2055,
+        "fill_rate": 0.3672,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 1.0,
+        "spread_captured": 0.00581,
+        "markout": -0.00167,
+        "markout_ticks": -0.167,
+        "rebates_minus_fees": 4.11,
+        "pnl": -4.18,
+        "max_drawdown": 8.1,
+        "otr": 4.44,
+        "end_inventory": {
+          "META": -9,
+          "AAPL": -1,
+          "AMD": -6,
+          "MSFT": -7,
+          "TSLA": 2,
+          "NVDA": -10,
+          "FPGA": -8
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.12,
+          "AMD": -0.23,
+          "FPGA": -0.23,
+          "META": -0.44,
+          "MSFT": -0.09,
+          "NVDA": -0.16,
+          "TSLA": 0.08
+        },
+        "fills_by_symbol": {
+          "AAPL": 339,
+          "AMD": 312,
+          "FPGA": 166,
+          "META": 337,
+          "MSFT": 229,
+          "NVDA": 332,
+          "TSLA": 340
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=2682 fills=996 held_near_front=3 cancel_behind_touch=1562 cancel_strong_adverse=0 cancel_adverse_far_back=123 ack_timeouts=0 errors=0",
+          "[mm] mode=signal position_limit=5 short_limit=5 size=1 floor=-0.10 skew=1.00 improve_edge=-1.00 markouts=0 avg_markout_ticks=0.000 toxic_on=0 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=5 skipped=3",
+          "[queue] aware=1 orders=2914 fills=1059 held_near_front=7 cancel_behind_touch=1752 cancel_strong_adverse=0 cancel_adverse_far_back=101 ack_timeouts=0 errors=0",
+          "[mm] mode=signal position_limit=5 short_limit=5 size=1 floor=-0.10 skew=1.00 improve_edge=-1.00 markouts=0 avg_markout_ticks=0.000 toxic_on=0 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=2"
+        ]
+      },
+      {
+        "orders": 5562,
+        "cancels": 3471,
+        "rejects": 0,
+        "fills": 2086,
+        "filled_qty": 2086,
+        "fill_rate": 0.375,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 1.0,
+        "spread_captured": 0.00567,
+        "markout": -0.00256,
+        "markout_ticks": -0.256,
+        "rebates_minus_fees": 4.17,
+        "pnl": 5.03,
+        "max_drawdown": 8.39,
+        "otr": 4.33,
+        "end_inventory": {
+          "AAPL": -8,
+          "MSFT": -6,
+          "TSLA": -1,
+          "META": 3,
+          "NVDA": -3,
+          "AMD": -4,
+          "FPGA": -7
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": 0.0,
+          "AMD": -0.2,
+          "FPGA": 0.01,
+          "META": -0.14,
+          "MSFT": -0.17,
+          "NVDA": -0.28,
+          "TSLA": -0.85
+        },
+        "fills_by_symbol": {
+          "AAPL": 302,
+          "AMD": 344,
+          "FPGA": 191,
+          "META": 301,
+          "MSFT": 286,
+          "NVDA": 327,
+          "TSLA": 335
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=2767 fills=1043 held_near_front=0 cancel_behind_touch=1614 cancel_strong_adverse=0 cancel_adverse_far_back=108 ack_timeouts=0 errors=0",
+          "[mm] mode=signal position_limit=5 short_limit=5 size=1 floor=-0.10 skew=1.00 improve_edge=-1.00 markouts=0 avg_markout_ticks=0.000 toxic_on=0 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=2",
+          "[queue] aware=1 orders=2795 fills=1043 held_near_front=0 cancel_behind_touch=1643 cancel_strong_adverse=0 cancel_adverse_far_back=106 ack_timeouts=0 errors=0",
+          "[mm] mode=signal position_limit=5 short_limit=5 size=1 floor=-0.10 skew=1.00 improve_edge=-1.00 markouts=0 avg_markout_ticks=0.000 toxic_on=0 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=1"
+        ]
+      }
+    ],
+    "5 Phase 7 on both venues, no shared cache": [
+      {
+        "orders": 8925,
+        "cancels": 4767,
+        "rejects": 0,
+        "fills": 4149,
+        "filled_qty": 4149,
+        "fill_rate": 0.4649,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 0.829,
+        "spread_captured": 0.00478,
+        "markout": -0.00141,
+        "markout_ticks": -0.141,
+        "rebates_minus_fees": 8.3,
+        "pnl": -1.97,
+        "max_drawdown": 7.96,
+        "otr": 3.3,
+        "end_inventory": {
+          "AAPL": 1,
+          "MSFT": -1,
+          "TSLA": -3,
+          "META": -3,
+          "AMD": -2,
+          "NVDA": -12,
+          "FPGA": -3
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.0,
+          "AMD": -0.25,
+          "FPGA": -0.31,
+          "META": -0.15,
+          "MSFT": 0.07,
+          "NVDA": 0.02,
+          "TSLA": -0.55
+        },
+        "fills_by_symbol": {
+          "AAPL": 715,
+          "AMD": 558,
+          "FPGA": 269,
+          "META": 657,
+          "MSFT": 697,
+          "NVDA": 650,
+          "TSLA": 603
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=4394 fills=2013 held_near_front=9 cancel_behind_touch=1968 cancel_strong_adverse=0 cancel_adverse_far_back=407 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=0.20 markouts=2007 avg_markout_ticks=-0.171 toxic_on=157 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=50",
+          "[queue] aware=1 orders=4531 fills=2136 held_near_front=11 cancel_behind_touch=2096 cancel_strong_adverse=0 cancel_adverse_far_back=296 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=0.20 markouts=2126 avg_markout_ticks=-0.115 toxic_on=165 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=72"
+        ]
+      },
+      {
+        "orders": 8750,
+        "cancels": 4681,
+        "rejects": 0,
+        "fills": 4062,
+        "filled_qty": 4062,
+        "fill_rate": 0.4642,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 0.827,
+        "spread_captured": 0.00474,
+        "markout": -0.00153,
+        "markout_ticks": -0.153,
+        "rebates_minus_fees": 8.12,
+        "pnl": -1.91,
+        "max_drawdown": 6.98,
+        "otr": 3.31,
+        "end_inventory": {
+          "TSLA": -3,
+          "META": -14,
+          "NVDA": -2,
+          "AMD": -6,
+          "MSFT": -1,
+          "FPGA": -6
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.4,
+          "AMD": -0.06,
+          "FPGA": 0.01,
+          "META": 0.05,
+          "MSFT": -0.26,
+          "NVDA": -0.22,
+          "TSLA": -0.17
+        },
+        "fills_by_symbol": {
+          "AAPL": 598,
+          "AMD": 670,
+          "FPGA": 266,
+          "META": 758,
+          "MSFT": 573,
+          "NVDA": 600,
+          "TSLA": 597
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=4360 fills=2009 held_near_front=2 cancel_behind_touch=1997 cancel_strong_adverse=0 cancel_adverse_far_back=351 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=0.20 markouts=2005 avg_markout_ticks=-0.177 toxic_on=157 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=45",
+          "[queue] aware=1 orders=4390 fills=2053 held_near_front=8 cancel_behind_touch=1986 cancel_strong_adverse=0 cancel_adverse_far_back=347 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=0.20 markouts=2046 avg_markout_ticks=-0.131 toxic_on=167 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=45"
+        ]
+      },
+      {
+        "orders": 8839,
+        "cancels": 4676,
+        "rejects": 0,
+        "fills": 4157,
+        "filled_qty": 4157,
+        "fill_rate": 0.4703,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 0.821,
+        "spread_captured": 0.00473,
+        "markout": -0.00183,
+        "markout_ticks": -0.183,
+        "rebates_minus_fees": 8.31,
+        "pnl": 0.92,
+        "max_drawdown": 7.08,
+        "otr": 3.25,
+        "end_inventory": {
+          "AMD": -4,
+          "AAPL": -5,
+          "MSFT": -12,
+          "TSLA": 3,
+          "META": -1,
+          "NVDA": -2,
+          "FPGA": -2
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.12,
+          "AMD": -0.42,
+          "FPGA": -0.56,
+          "META": -0.28,
+          "MSFT": -0.03,
+          "NVDA": -0.11,
+          "TSLA": -0.08
+        },
+        "fills_by_symbol": {
+          "AAPL": 707,
+          "AMD": 562,
+          "FPGA": 230,
+          "META": 633,
+          "MSFT": 766,
+          "NVDA": 656,
+          "TSLA": 603
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=4371 fills=2064 held_near_front=8 cancel_behind_touch=1908 cancel_strong_adverse=0 cancel_adverse_far_back=397 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=0.20 markouts=2060 avg_markout_ticks=-0.201 toxic_on=158 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=39",
+          "[queue] aware=1 orders=4468 fills=2093 held_near_front=11 cancel_behind_touch=2045 cancel_strong_adverse=2 cancel_adverse_far_back=324 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=0.20 markouts=2089 avg_markout_ticks=-0.160 toxic_on=167 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=53"
+        ]
+      },
+      {
+        "orders": 9082,
+        "cancels": 4915,
+        "rejects": 0,
+        "fills": 4160,
+        "filled_qty": 4160,
+        "fill_rate": 0.458,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 0.828,
+        "spread_captured": 0.00475,
+        "markout": -0.00079,
+        "markout_ticks": -0.079,
+        "rebates_minus_fees": 8.32,
+        "pnl": -0.17,
+        "max_drawdown": 9.21,
+        "otr": 3.36,
+        "end_inventory": {
+          "NVDA": -8,
+          "AMD": 2,
+          "TSLA": -2,
+          "META": -9,
+          "AAPL": -2,
+          "MSFT": -10,
+          "FPGA": -9
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.14,
+          "AMD": -0.06,
+          "FPGA": -0.19,
+          "META": -0.33,
+          "MSFT": 0.11,
+          "NVDA": -0.06,
+          "TSLA": 0.03
+        },
+        "fills_by_symbol": {
+          "AAPL": 670,
+          "AMD": 610,
+          "FPGA": 289,
+          "META": 595,
+          "MSFT": 698,
+          "NVDA": 678,
+          "TSLA": 620
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=4478 fills=2059 held_near_front=12 cancel_behind_touch=2035 cancel_strong_adverse=0 cancel_adverse_far_back=381 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=0.20 markouts=2056 avg_markout_ticks=-0.129 toxic_on=173 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=62",
+          "[queue] aware=1 orders=4604 fills=2101 held_near_front=14 cancel_behind_touch=2169 cancel_strong_adverse=0 cancel_adverse_far_back=330 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=0.20 markouts=2094 avg_markout_ticks=-0.029 toxic_on=159 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=50"
+        ]
+      },
+      {
+        "orders": 8465,
+        "cancels": 4623,
+        "rejects": 0,
+        "fills": 3836,
+        "filled_qty": 3836,
+        "fill_rate": 0.4532,
+        "passive_pct": 100.0,
+        "avg_queue_frac": 0.83,
+        "spread_captured": 0.00473,
+        "markout": -0.00215,
+        "markout_ticks": -0.215,
+        "rebates_minus_fees": 7.67,
+        "pnl": 3.51,
+        "max_drawdown": 6.36,
+        "otr": 3.41,
+        "end_inventory": {
+          "AAPL": -20,
+          "MSFT": 1,
+          "TSLA": -9,
+          "AMD": -5,
+          "META": 4,
+          "FPGA": 1
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.0,
+          "AMD": -0.2,
+          "FPGA": -0.21,
+          "META": -0.16,
+          "MSFT": -0.19,
+          "NVDA": -0.28,
+          "TSLA": -0.6
+        },
+        "fills_by_symbol": {
+          "AAPL": 708,
+          "AMD": 587,
+          "FPGA": 265,
+          "META": 638,
+          "MSFT": 599,
+          "NVDA": 588,
+          "TSLA": 451
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=4284 fills=1931 held_near_front=5 cancel_behind_touch=1953 cancel_strong_adverse=0 cancel_adverse_far_back=397 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=0.20 markouts=1928 avg_markout_ticks=-0.173 toxic_on=157 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=39",
+          "[queue] aware=1 orders=4181 fills=1905 held_near_front=9 cancel_behind_touch=1971 cancel_strong_adverse=0 cancel_adverse_far_back=302 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=0.20 markouts=1901 avg_markout_ticks=-0.256 toxic_on=162 xvenue=0 nbbo_blocked=0 arb_orders=0",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=51"
+        ]
+      }
+    ],
+    "6 + cross-venue cache (NBBO guard + pickoff)": [
+      {
+        "orders": 9830,
+        "cancels": 4854,
+        "rejects": 0,
+        "fills": 4964,
+        "filled_qty": 4964,
+        "fill_rate": 0.505,
+        "passive_pct": 85.9,
+        "avg_queue_frac": 0.753,
+        "spread_captured": 0.00331,
+        "markout": 0.00025,
+        "markout_ticks": 0.025,
+        "rebates_minus_fees": 4.34,
+        "pnl": -1.51,
+        "max_drawdown": 9.64,
+        "otr": 2.96,
+        "end_inventory": {
+          "MSFT": -2,
+          "TSLA": -7,
+          "META": -4,
+          "AMD": -1,
+          "NVDA": -13,
+          "FPGA": -9
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.03,
+          "AMD": -0.18,
+          "FPGA": 0.14,
+          "META": 0.17,
+          "MSFT": 0.15,
+          "NVDA": 0.05,
+          "TSLA": -0.13
+        },
+        "fills_by_symbol": {
+          "AAPL": 644,
+          "AMD": 605,
+          "FPGA": 465,
+          "META": 940,
+          "MSFT": 740,
+          "NVDA": 635,
+          "TSLA": 935
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=4665 fills=2432 held_near_front=11 cancel_behind_touch=1869 cancel_strong_adverse=0 cancel_adverse_far_back=358 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=0.20 markouts=2424 avg_markout_ticks=-0.263 toxic_on=178 xvenue=1 nbbo_blocked=5492 arb_orders=473",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=52",
+          "[queue] aware=1 orders=5165 fills=2532 held_near_front=10 cancel_behind_touch=2297 cancel_strong_adverse=0 cancel_adverse_far_back=330 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=0.20 markouts=2522 avg_markout_ticks=0.302 toxic_on=173 xvenue=1 nbbo_blocked=2841 arb_orders=226",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=102"
+        ]
+      },
+      {
+        "orders": 9820,
+        "cancels": 4830,
+        "rejects": 0,
+        "fills": 4983,
+        "filled_qty": 4983,
+        "fill_rate": 0.5074,
+        "passive_pct": 83.7,
+        "avg_queue_frac": 0.742,
+        "spread_captured": 0.00298,
+        "markout": 0.00027,
+        "markout_ticks": 0.027,
+        "rebates_minus_fees": 3.48,
+        "pnl": 4.19,
+        "max_drawdown": 5.6,
+        "otr": 2.94,
+        "end_inventory": {
+          "AAPL": -1,
+          "TSLA": -4,
+          "META": -12,
+          "AMD": -6,
+          "MSFT": -2,
+          "FPGA": -6
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.37,
+          "AMD": -0.03,
+          "FPGA": 0.27,
+          "META": 0.35,
+          "MSFT": -0.21,
+          "NVDA": -0.17,
+          "TSLA": 0.14
+        },
+        "fills_by_symbol": {
+          "AAPL": 601,
+          "AMD": 708,
+          "FPGA": 442,
+          "META": 1002,
+          "MSFT": 586,
+          "NVDA": 626,
+          "TSLA": 1018
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=4631 fills=2400 held_near_front=4 cancel_behind_touch=1873 cancel_strong_adverse=0 cancel_adverse_far_back=355 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=0.20 markouts=2395 avg_markout_ticks=-0.356 toxic_on=178 xvenue=1 nbbo_blocked=5507 arb_orders=530",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=47",
+          "[queue] aware=1 orders=5189 fills=2583 held_near_front=11 cancel_behind_touch=2257 cancel_strong_adverse=0 cancel_adverse_far_back=345 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=0.20 markouts=2574 avg_markout_ticks=0.384 toxic_on=170 xvenue=1 nbbo_blocked=2855 arb_orders=281",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=89"
+        ]
+      },
+      {
+        "orders": 9740,
+        "cancels": 4784,
+        "rejects": 0,
+        "fills": 4950,
+        "filled_qty": 4950,
+        "fill_rate": 0.5082,
+        "passive_pct": 84.3,
+        "avg_queue_frac": 0.748,
+        "spread_captured": 0.00306,
+        "markout": 1e-05,
+        "markout_ticks": 0.001,
+        "rebates_minus_fees": 3.69,
+        "pnl": 2.32,
+        "max_drawdown": 8.97,
+        "otr": 2.93,
+        "end_inventory": {
+          "AMD": -5,
+          "AAPL": -5,
+          "MSFT": -9,
+          "TSLA": 1,
+          "META": -3,
+          "NVDA": -2,
+          "FPGA": -1
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.11,
+          "AMD": -0.26,
+          "FPGA": 0.06,
+          "META": 0.04,
+          "MSFT": 0.01,
+          "NVDA": -0.01,
+          "TSLA": 0.17
+        },
+        "fills_by_symbol": {
+          "AAPL": 637,
+          "AMD": 581,
+          "FPGA": 431,
+          "META": 967,
+          "MSFT": 747,
+          "NVDA": 644,
+          "TSLA": 943
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=4509 fills=2324 held_near_front=5 cancel_behind_touch=1804 cancel_strong_adverse=0 cancel_adverse_far_back=379 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=0.20 markouts=2313 avg_markout_ticks=-0.403 toxic_on=171 xvenue=1 nbbo_blocked=5421 arb_orders=510",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=32",
+          "[queue] aware=1 orders=5231 fills=2626 held_near_front=6 cancel_behind_touch=2223 cancel_strong_adverse=0 cancel_adverse_far_back=378 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=0.20 markouts=2614 avg_markout_ticks=0.358 toxic_on=188 xvenue=1 nbbo_blocked=2826 arb_orders=266",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=102"
+        ]
+      },
+      {
+        "orders": 9811,
+        "cancels": 5001,
+        "rejects": 0,
+        "fills": 4804,
+        "filled_qty": 4804,
+        "fill_rate": 0.4897,
+        "passive_pct": 86.4,
+        "avg_queue_frac": 0.76,
+        "spread_captured": 0.00325,
+        "markout": 0.00095,
+        "markout_ticks": 0.095,
+        "rebates_minus_fees": 4.37,
+        "pnl": 2.39,
+        "max_drawdown": 9.54,
+        "otr": 3.08,
+        "end_inventory": {
+          "NVDA": -7,
+          "AMD": -1,
+          "TSLA": -3,
+          "META": -11,
+          "MSFT": -8,
+          "FPGA": -8
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": -0.04,
+          "AMD": -0.02,
+          "FPGA": 0.47,
+          "META": 0.0,
+          "MSFT": 0.14,
+          "NVDA": 0.01,
+          "TSLA": 0.21
+        },
+        "fills_by_symbol": {
+          "AAPL": 682,
+          "AMD": 625,
+          "FPGA": 458,
+          "META": 847,
+          "MSFT": 734,
+          "NVDA": 655,
+          "TSLA": 803
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=4646 fills=2321 held_near_front=11 cancel_behind_touch=1950 cancel_strong_adverse=0 cancel_adverse_far_back=372 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=0.20 markouts=2317 avg_markout_ticks=-0.177 toxic_on=173 xvenue=1 nbbo_blocked=5595 arb_orders=438",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=33",
+          "[queue] aware=1 orders=5165 fills=2483 held_near_front=12 cancel_behind_touch=2319 cancel_strong_adverse=0 cancel_adverse_far_back=360 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=0.20 markouts=2472 avg_markout_ticks=0.351 toxic_on=159 xvenue=1 nbbo_blocked=2864 arb_orders=217",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=104"
+        ]
+      },
+      {
+        "orders": 9788,
+        "cancels": 4890,
+        "rejects": 0,
+        "fills": 4893,
+        "filled_qty": 4893,
+        "fill_rate": 0.4999,
+        "passive_pct": 85.4,
+        "avg_queue_frac": 0.754,
+        "spread_captured": 0.00314,
+        "markout": 4e-05,
+        "markout_ticks": 0.004,
+        "rebates_minus_fees": 4.07,
+        "pnl": 4.24,
+        "max_drawdown": 5.39,
+        "otr": 3.0,
+        "end_inventory": {
+          "AAPL": -25,
+          "NVDA": -3,
+          "MSFT": 5,
+          "AMD": -2,
+          "TSLA": -9,
+          "META": 9
+        },
+        "markout_ticks_by_symbol": {
+          "AAPL": 0.02,
+          "AMD": -0.1,
+          "FPGA": 0.12,
+          "META": 0.22,
+          "MSFT": -0.12,
+          "NVDA": -0.11,
+          "TSLA": -0.06
+        },
+        "fills_by_symbol": {
+          "AAPL": 741,
+          "AMD": 624,
+          "FPGA": 436,
+          "META": 953,
+          "MSFT": 629,
+          "NVDA": 675,
+          "TSLA": 835
+        },
+        "bot_stats": [
+          "[queue] aware=1 orders=4661 fills=2403 held_near_front=4 cancel_behind_touch=1887 cancel_strong_adverse=1 cancel_adverse_far_back=368 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=0.20 markouts=2396 avg_markout_ticks=-0.291 toxic_on=191 xvenue=1 nbbo_blocked=5688 arb_orders=482",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=33",
+          "[queue] aware=1 orders=5127 fills=2490 held_near_front=10 cancel_behind_touch=2291 cancel_strong_adverse=0 cancel_adverse_far_back=343 ack_timeouts=0 errors=0",
+          "[mm] mode=mm position_limit=20 short_limit=20 size=1 floor=-0.10 skew=1.00 improve_edge=0.20 markouts=2483 avg_markout_ticks=0.284 toxic_on=196 xvenue=1 nbbo_blocked=2929 arb_orders=232",
+          "[quota] order_quota=6 window_ms=0 max_used_in_window=6 skipped=107"
+        ]
+      }
+    ]
+  }
+}

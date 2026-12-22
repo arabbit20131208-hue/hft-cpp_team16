@@ -8,6 +8,7 @@
 //
 // Liveness: writes a heartbeat every loop; exits when the gateway asks
 // (ctl.shutdown) or when the gateway's heartbeat goes stale (orphaned).
+#include <algorithm>
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
@@ -37,8 +38,11 @@ void on_signal(int) { g_stop = 1; }
 // stamped with the inbound message they answer.
 class ShmSink : public arena::OrderSink {
  public:
-  ShmSink(ipc::Region& r, int quota, long long window_ms)
-      : r_(r), quota_(quota, window_ms * 1'000'000LL) {}
+  // window: ms of wall time, or (book_clock) a number of book snapshots, which
+  // makes the quota deterministic under the Phase 7 paper exchange.
+  ShmSink(ipc::Region& r, int quota, long long window, bool book_clock)
+      : r_(r), quota_(quota, book_clock ? window : window * 1'000'000LL), book_clock_(book_clock) {}
+  void on_book_seen() { ++books_; }
 
   void set_origin(const InMsg& m, std::int64_t t_pop) {
     seq_ = m.seq;
@@ -75,7 +79,7 @@ class ShmSink : public arena::OrderSink {
     o.symbol[0] = o.order_id[0] = '\0';
     commit(o);
   }
-  bool quota_allows(bool cancel) override { return quota_.allow(t_recv_, cancel); }
+  bool quota_allows(bool cancel) override { return quota_.allow(book_clock_ ? books_ : t_recv_, cancel); }
   void request_stop() override { stop_requested = true; }
 
   const arena::QuotaGuard& quota() const { return quota_; }
@@ -100,6 +104,8 @@ class ShmSink : public arena::OrderSink {
 
   ipc::Region& r_;
   arena::QuotaGuard quota_;
+  bool book_clock_;
+  long long books_ = 0;
   std::uint64_t seq_ = 0;
   std::int64_t t_recv_ = 0, t_in_push_ = 0, t_in_pop_ = 0;
 };
@@ -107,6 +113,31 @@ class ShmSink : public arena::OrderSink {
 std::string env_or(const char* key, const char* def) {
   const char* v = std::getenv(key);
   return v && *v ? v : def;
+}
+
+double env_double(const char* key, double def) {
+  const char* v = std::getenv(key);
+  return v && *v ? std::strtod(v, nullptr) : def;
+}
+
+// Phase 7 strategy parameters. With no variables set this is the Phase 6
+// strategy (signal mode, position 5, size 1, no markouts, one venue).
+arena::MmParams mm_params_from_env() {
+  arena::MmParams p;
+  p.mm = env_or("STRATEGY_MODE", "signal") == "mm";
+  p.position_limit = hft::env_int("POSITION_LIMIT", 5);
+  p.short_limit = std::min(p.position_limit, hft::env_int("SHORT_LOCATE_CAP", p.position_limit));
+  p.quote_size = hft::env_int("QUOTE_SIZE", 1);
+  p.floor = env_double("MM_FLOOR", p.floor);
+  p.skew = env_double("INV_SKEW", p.skew);
+  p.markout_books = hft::env_int("MARKOUT_BOOKS", 0);
+  p.toxic_ticks = env_double("TOXIC_TICKS", p.toxic_ticks);
+  p.toxic_extra = env_double("TOXIC_EXTRA", p.toxic_extra);
+  p.fee = env_double("FEE_PER_SIDE", p.fee);
+  p.arb_margin = env_double("ARB_MARGIN", p.arb_margin);
+  p.xvenue_max_age_ns = static_cast<long long>(env_double("XVENUE_MAX_AGE_MS", 500) * 1e6);
+  p.improve_edge = env_double("PRICE_IMPROVE_EDGE", -1);
+  return p;
 }
 
 }  // namespace
@@ -142,9 +173,18 @@ int main() {
   const char* aware = std::getenv("QUEUE_AWARE");
   arena::PolicyParams params;
   params.queue_aware = !(aware && std::string(aware) == "0");
-  ShmSink sink(r, hft::env_int("ORDER_QUOTA", 6), hft::env_int("ORDER_QUOTA_MS", 1000));
+  const bool book_clock = env_or("QUOTA_CLOCK", "time") == "books";
+  ShmSink sink(r, hft::env_int("ORDER_QUOTA", 6),
+               book_clock ? hft::env_int("QUOTA_WINDOW_BOOKS", 8) : hft::env_int("ORDER_QUOTA_MS", 1000),
+               book_clock);
+  const arena::MmParams mm = mm_params_from_env();
+  // Multi-venue: VENUE=0|1 and a shared XVENUE_SHM name, one gateway+strategy per venue.
+  xvenue::Cache xv;
+  const std::string xv_name = env_or("XVENUE_SHM", "");
+  if (!xv_name.empty() && !xv.open(xv_name.c_str(), hft::env_int("VENUE", 0) ? 1 : 0))
+    std::fprintf(stderr, "[strategy] cannot map %s; running single-venue\n", xv_name.c_str());
   auto bot = std::make_unique<arena::QueueStrategy>(std::stod(env_or("TICK_SIZE", "0.01")), sink,
-                                                    params);
+                                                    params, mm, &xv);
   const bool replay = c.replay != 0;
   hft::LatencyHist ipc_in;
   long long stale_books = 0, gaps = 0, messages = 0;
@@ -183,16 +223,18 @@ int main() {
       last_seq = m->seq;
     }
     sink.set_origin(*m, t_pop);
+    bot->set_clock(m->t_recv_ns);
 
     switch (m->type) {
       case InType::kBook:
+        sink.on_book_seen();
         if (!replay && t_pop - m->t_recv_ns > kStaleBookNs) {
           ++stale_books;  // e.g. queued while this process was restarting
           break;
         }
         bot->on_book({ipc::get(m->symbol), m->bids, m->bid_count, m->asks, m->ask_count, m->mid,
                       m->spread, m->microprice, m->obi},
-                     c.session_open.load(std::memory_order_relaxed) != 0);
+                     c.session_open.load(std::memory_order_relaxed) == 1);  // 2 = auction/halt: no continuous quotes
         break;
       case InType::kAck:
         bot->on_order_ack(ipc::get(m->order_id), ipc::get(m->symbol),
@@ -204,7 +246,7 @@ int main() {
         break;
       case InType::kFill:
         bot->on_fill(m->side == 'b' ? "buy" : m->side == 's' ? "sell" : "", ipc::get(m->symbol),
-                     m->quantity);
+                     m->quantity, m->price);
         break;
       case InType::kError:
         bot->on_error(ipc::get(m->code), ipc::get(m->text));

@@ -197,6 +197,13 @@ target_link_libraries(simd_test PRIVATE ${HFT_SHM_LIBS})
 target_compile_options(simd_test PRIVATE ${HFT_WARNINGS} $<IF:$<CXX_COMPILER_ID:MSVC>,/UNDEBUG,-UNDEBUG>)
 hft_optimize(simd_test)
 add_test(NAME simd_ticks_match_scalar COMMAND simd_test)
+
+# Phase 7: market-making logic (skew, locate cap, markout toxicity, cross-venue cache).
+add_executable(mm_test tests/mm_test.cpp)
+target_include_directories(mm_test PRIVATE ${HFT_INCLUDES})
+target_link_libraries(mm_test PRIVATE ${HFT_SHM_LIBS})
+target_compile_options(mm_test PRIVATE ${HFT_WARNINGS} $<IF:$<CXX_COMPILER_ID:MSVC>,/UNDEBUG,-UNDEBUG>)
+add_test(NAME mm_strategy COMMAND mm_test)
 add_executable(simd_bench tools/simd_bench.cpp)
 target_include_directories(simd_bench PRIVATE ${HFT_INCLUDES})
 target_link_libraries(simd_bench PRIVATE nlohmann_json::nlohmann_json ${HFT_SHM_LIBS})

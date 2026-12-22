@@ -1,4 +1,4 @@
-# Team 16 HFT client — Phases 4–6: gateway + strategy processes, low-latency build, tail fixes
+# Team 16 HFT client — Phases 4–7: gateway + strategy processes, low-latency build, tail fixes, tournament strategy
 
 This directory is our current bot. It is two processes that talk over lock-free
 rings in POSIX shared memory:
@@ -119,3 +119,26 @@ python3 Phase_5/scripts/colocation_model.py --default-ms D --colo-ms C --price P
 python3 Phase_6/scripts/phase6_bench.py     # ~15 min; p99.9 before/after, fills Phase_6/Phase6_Report.md
 python3 Phase_6/scripts/linux_profile.py    # Linux only: flame graphs, page faults, syscalls per thread
 ```
+
+## Phase 7: tournament strategy
+
+```bash
+./hft/cpp_client/run_finale.sh                       # one venue (EXCHANGE_URL), finale settings
+EXCHANGE_URL_0=ws://... EXCHANGE_URL_1=ws://... ./hft/cpp_client/run_finale.sh   # two venues
+python3 Phase_7/scripts/phase7_bench.py              # latency budget + strategy evaluation -> Phase_7/Phase7_Report.md
+```
+
+Strategy switches (unset = the Phase 6 strategy, byte-identical output):
+
+| Variable | Finale value | Meaning |
+|---|---|---|
+| `STRATEGY_MODE` | `mm` | two-sided market making (`signal` = Phase 6, one side on a strong signal) |
+| `POSITION_LIMIT` / `SHORT_LOCATE_CAP` | 20 / 600 | long limit / short side capped at min(limit, locates) |
+| `QUOTE_SIZE` | 1 | shares per quote |
+| `MM_FLOOR`, `INV_SKEW` | -0.1, 1.0 | quote a side while edge > floor; edge shift at a full position |
+| `MARKOUT_BOOKS`, `TOXIC_TICKS`, `TOXIC_EXTRA` | 10, 0.3, 0.35 | markout horizon (snapshots); toxic below -0.3 ticks; stricter floor while toxic |
+| `PRICE_IMPROVE_EDGE` | 0.2 | one tick inside a 2+ tick spread on a good edge (front of the queue); <0 off |
+| `VENUE`, `XVENUE_SHM` | 0/1, shared name | cross-venue touch cache: NBBO guard + stale-quote pickoff |
+| `FEE_PER_SIDE`, `ARB_MARGIN` | 0.006, 0 | a cross must clear both fees (+ margin) |
+| `AUCTION_GATE` | 1 | no continuous quoting during auctions / halts (`0` = Phase 6) |
+| `QUOTA_CLOCK=books`, `QUOTA_WINDOW_BOOKS` | (paper exchange only) | quota window counted in snapshots, for deterministic replays |

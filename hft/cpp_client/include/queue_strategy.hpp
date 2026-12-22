@@ -14,6 +14,20 @@
 //
 // Orders leave through an OrderSink, so the same class runs inside the
 // strategy process (sink = shared-memory ring to the gateway) or in tests.
+//
+// Phase 7 (tournament) adds, all behind MmParams (STRATEGY_MODE=signal and the
+// defaults below reproduce the Phase 2-6 strategy exactly):
+//  * two-sided market making: each side quotes while its edge is above a
+//    floor, instead of only one side on a strong signal;
+//  * inventory skew: both sides' edges lean against the position, so a long
+//    book bids less and offers more;
+//  * markout tracking: every fill is marked against the mid MARKOUT_BOOKS
+//    snapshots later; a symbol whose EWMA markout turns negative is "toxic"
+//    and only quoted on a strong edge until it recovers;
+//  * position limit and short-locate cap as parameters (finale: 1200 / 600);
+//  * cross-venue (xvenue.hpp): with two venues, never post a passive quote
+//    the other venue already trades through, and take a stale quote when the
+//    two books cross by more than both fees.
 #pragma once
 #include <array>
 #include <cmath>
@@ -24,6 +38,7 @@
 
 #include "local_book.hpp"
 #include "quote_policy.hpp"
+#include "xvenue.hpp"
 
 namespace arena {
 
@@ -46,9 +61,26 @@ struct BookRef {
   double mid, spread, microprice, obi;
 };
 
+// Phase 7 parameters. Defaults = Phase 6 behaviour; strategy.cpp reads the env.
+struct MmParams {
+  bool mm = false;             // STRATEGY_MODE=mm: two-sided quoting
+  int position_limit = 5;      // POSITION_LIMIT: |position| per symbol, long side
+  int short_limit = 5;         // min(POSITION_LIMIT, SHORT_LOCATE_CAP): short side
+  int quote_size = 1;          // QUOTE_SIZE
+  double floor = -0.10;        // MM_FLOOR: a side is quoted while its edge > floor
+  double skew = 1.00;          // INV_SKEW: edge shift at a full position (chosen on a tuning tape)
+  int markout_books = 0;       // MARKOUT_BOOKS: horizon (snapshots of the symbol); 0 = off
+  double toxic_ticks = 0.3;    // TOXIC_TICKS: EWMA markout below -this => toxic
+  double toxic_extra = 0.35;   // TOXIC_EXTRA: added to the floor while toxic
+  double fee = 0.006;          // FEE_PER_SIDE ($/share) for the cross-venue test
+  double arb_margin = 0.0;     // ARB_MARGIN ($/share) required beyond both fees
+  long long xvenue_max_age_ns = 500'000'000;  // XVENUE_MAX_AGE_MS: older touch ignored
+  double improve_edge = -1;    // PRICE_IMPROVE_EDGE: with a spread of >= 2 ticks and an edge above
+                               // this, post one tick inside the spread (front of a new level); <0 off
+};
+
 class QueueStrategy {
  public:
-  static constexpr int kMaxPosition = 5;   // per symbol, each direction
   static constexpr int kAckTimeout = 5;    // snapshots of that symbol
   static constexpr int kCancelGrace = 2;   // snapshots of that symbol
   static constexpr int kMaxErrors = 100;   // stop after this many non-fatal venue errors
@@ -56,8 +88,9 @@ class QueueStrategy {
   static constexpr std::size_t kMaxSymbols = 64;
   static constexpr long long kRejectSamples = 3;
 
-  QueueStrategy(double tick, OrderSink& sink, PolicyParams params = {})
-      : params_(params), tick_(tick), sink_(sink) {
+  QueueStrategy(double tick, OrderSink& sink, PolicyParams params = {}, MmParams mm = {},
+                xvenue::Cache* xv = nullptr)
+      : params_(params), mm_(mm), xv_(xv && xv->ok() ? xv : nullptr), tick_(tick), sink_(sink) {
     if (!std::isfinite(tick_) || tick_ <= 0) throw std::runtime_error("invalid TICK_SIZE");
     for (auto& name : symbols_) name.reserve(kMaxId);
     for (auto& s : states_) {
@@ -66,6 +99,8 @@ class QueueStrategy {
       s.sell.id.reserve(kMaxId);
     }
   }
+
+  void set_clock(long long now_ns) { now_ns_ = now_ns; }  // venue time of the current message
 
   // ── hot path ─────────────────────────────────────────────────────────────
   void on_book(const BookRef& b, bool session_open) {
@@ -85,11 +120,34 @@ class QueueStrategy {
       book_stats_.clipped_levels += c;
     }
     check_against_venue(s->book, b);
+    ++s->books;
+    if (s->book.has_bid() && s->book.has_ask()) settle_markouts(*s, 0.5 * (s->book.bid() + s->book.ask()));
+    xvenue::Touch other;
+    const bool have_other = xv_ && cross_venue(*s, b, other);
     if (!session_open || !s->book.has_bid() || !s->book.has_ask()) return;
     s->signal.update(b.microprice, b.mid, s->book.ask() - s->book.bid(), b.obi);
     const double value = s->signal.value;
-    step(*s, s->buy, true, value, b.symbol);
-    step(*s, s->sell, false, -value, b.symbol);
+    if (!mm_.mm) {  // Phase 2-6: one side on a strong signal
+      step(*s, s->buy, true, value, 0.0, params_.entry, true, b.symbol);
+      step(*s, s->sell, false, -value, 0.0, params_.entry, true, b.symbol);
+      return;
+    }
+    // Phase 7: both sides, leaning against inventory, stricter while toxic.
+    const double inv = s->position >= 0 ? static_cast<double>(s->position) / mm_.position_limit
+                                        : static_cast<double>(s->position) / mm_.short_limit;
+    const double floor = mm_.floor + (s->toxic ? mm_.toxic_extra : 0.0);
+    bool post_buy = true, post_sell = true;
+    age_arb(*s, b.symbol);
+    if (have_other) {
+      if (take_stale(*s, b, other)) return;  // spent this snapshot's messages on the pickoff
+      // NBBO guard: a passive bid at or above the other venue's offer is stale on arrival.
+      post_buy = !(other.ask > 0 && other.ask <= s->book.bid() + 0.5 * tick_);
+      post_sell = !(other.bid > 0 && other.bid >= s->book.ask() - 0.5 * tick_);
+      if (!post_buy) ++mm_stats_.nbbo_blocked;
+      if (!post_sell) ++mm_stats_.nbbo_blocked;
+    }
+    step(*s, s->buy, true, value - mm_.skew * inv, floor, 0.0, post_buy, b.symbol);
+    step(*s, s->sell, false, -value + mm_.skew * inv, floor, 0.0, post_sell, b.symbol);
   }
 
   // ── order lifecycle ───────────────────────────────────────────────────────
@@ -97,6 +155,7 @@ class QueueStrategy {
                     int ahead, int level_qty) {
     State* s = state(symbol);
     Order* o = s ? side_order(*s, side) : nullptr;
+    if (s && s->arb.status == Status::kPendingNew && (side == "buy") == s->arb_buy) o = &s->arb;
     if (!o || o->status != Status::kPendingNew || id.empty() || id.size() > kMaxId) return;
     o->id.assign(id.data(), id.size());
     o->queue.update(ahead, level_qty);
@@ -111,12 +170,19 @@ class QueueStrategy {
     if (o && !o->id.empty() && o->id == id) o->queue.update(ahead, level_qty);
   }
 
-  void on_fill(std::string_view side, std::string_view symbol, int quantity) {
+  void on_fill(std::string_view side, std::string_view symbol, int quantity, double price = 0) {
     State* s = state(symbol);
     Order* o = s ? side_order(*s, side) : nullptr;
     if (!o || quantity <= 0) return;  // not our trade
-    s->position += side == "buy" ? quantity : -quantity;
+    const bool buy = side == "buy";
+    if (s->arb.status != Status::kIdle && s->arb_buy == buy) o = &s->arb;  // marketable: fills first
+    s->position += buy ? quantity : -quantity;
     ++queue_stats_.fills;
+    if (mm_.markout_books > 0) {
+      const double px = price > 0 ? price : s->book.tick_to_price(o->price_tick);
+      if (s->pending_n < static_cast<int>(s->pending.size()))
+        s->pending[s->pending_n++] = {s->books + mm_.markout_books, px, buy ? 1 : -1, quantity};
+    }
     o->reset();
   }
 
@@ -162,6 +228,14 @@ class QueueStrategy {
                  "cancel_adverse_far_back=%lld ack_timeouts=%lld errors=%d\n",
                  params_.queue_aware ? 1 : 0, q.orders, q.fills, q.held_near_front,
                  q.behind_touch, q.strong_adverse, q.adverse_far_back, q.ack_timeouts, errors_);
+    const MmStats& m = mm_stats_;
+    std::fprintf(stderr,
+                 "[mm] mode=%s position_limit=%d short_limit=%d size=%d floor=%.2f skew=%.2f "
+                 "improve_edge=%.2f markouts=%lld avg_markout_ticks=%.3f toxic_on=%lld xvenue=%d "
+                 "nbbo_blocked=%lld arb_orders=%lld\n",
+                 mm_.mm ? "mm" : "signal", mm_.position_limit, mm_.short_limit, mm_.quote_size, mm_.floor,
+                 mm_.skew, mm_.improve_edge, m.markouts, m.markouts ? m.markout_ticks / m.markouts : 0.0, m.toxic_on,
+                 xv_ ? 1 : 0, m.nbbo_blocked, m.arb_orders);
   }
 
  private:
@@ -183,12 +257,33 @@ class QueueStrategy {
     }
   };
 
+  struct PendingMarkout {
+    long long due = 0;  // s.books value at which to mark
+    double price = 0;
+    int dir = 0;        // +1 bought, -1 sold
+    int qty = 0;
+  };
+
   struct alignas(64) State {  // one symbol's hot data starts on its own cache line
     LocalBook book;
     Signal signal;
     Order buy, sell;
     int position = 0;
     bool valid = false;
+    // Phase 7
+    long long books = 0;  // snapshots of this symbol seen
+    std::array<PendingMarkout, 32> pending{};
+    int pending_n = 0;
+    double markout_ewma = 0;
+    int markout_n = 0;
+    bool toxic = false;
+    xvenue::Slot* xslot = nullptr;
+    Order arb;            // the pickoff order, separate from the two quotes
+    bool arb_buy = false;
+  };
+  struct MmStats {
+    long long markouts = 0, toxic_on = 0, nbbo_blocked = 0, arb_orders = 0;
+    double markout_ticks = 0;
   };
 
   struct BookStats {
@@ -221,19 +316,31 @@ class QueueStrategy {
     return nullptr;
   }
 
-  // Advance one side's order by one snapshot. `edge` is the signal in this side's favour.
-  void step(State& s, Order& o, bool buy, double edge, std::string_view symbol) {
+  bool room(const State& s, bool buy) const {
+    return buy ? s.position + mm_.quote_size <= mm_.position_limit
+               : s.position - mm_.quote_size >= -mm_.short_limit;
+  }
+
+  // Advance one side's order by one snapshot. `edge` is the signal in this
+  // side's favour; `base` is subtracted before the hold/cancel policy (0 in
+  // Phase 6 mode, the quoting floor in MM mode), `entry` is the edge above
+  // `base` needed to post. `may_post` = false blocks new orders only.
+  void step(State& s, Order& o, bool buy, double edge, double base, double entry, bool may_post,
+            std::string_view symbol) {
     const long long touch = buy ? s.book.bid_tick() : s.book.ask_tick();
+    edge -= base;
     switch (o.status) {
       case Status::kIdle: {
-        const bool room = buy ? s.position < kMaxPosition : s.position > -kMaxPosition;
-        if (edge <= params_.entry || !room) return;
+        if (!may_post || edge <= entry || !room(s, buy)) return;
         if (!sink_.quota_allows(false)) return;  // budget spent: stay Idle, try next tick
         o.status = Status::kPendingNew;
         o.price_tick = touch;
+        // Phase 7: a 2+ tick spread and a good edge: improve by one tick, first in the new level's queue.
+        if (mm_.improve_edge >= 0 && edge > mm_.improve_edge && s.book.ask_tick() - s.book.bid_tick() >= 2)
+          o.price_tick = buy ? touch + 1 : touch - 1;
         o.age = 0;
         ++queue_stats_.orders;
-        sink_.place_limit(symbol, buy, 1, s.book.tick_to_price(touch));
+        sink_.place_limit(symbol, buy, mm_.quote_size, s.book.tick_to_price(o.price_tick));
         return;
       }
       case Status::kPendingNew:
@@ -263,6 +370,72 @@ class QueueStrategy {
         if (++o.age >= kCancelGrace) o.reset();
         return;
     }
+  }
+
+  // Mark fills whose horizon has come against the current mid (in ticks).
+  void settle_markouts(State& s, double mid) {
+    int keep = 0;
+    for (int i = 0; i < s.pending_n; ++i) {
+      const PendingMarkout& p = s.pending[i];
+      if (p.due > s.books) {
+        s.pending[keep++] = p;
+        continue;
+      }
+      const double mo = p.dir * (mid - p.price) / tick_;
+      s.markout_ewma = s.markout_n == 0 ? mo : s.markout_ewma + 0.2 * (mo - s.markout_ewma);
+      ++s.markout_n;
+      ++mm_stats_.markouts;
+      mm_stats_.markout_ticks += mo;
+      const bool toxic = s.markout_n >= 3 && s.markout_ewma < -mm_.toxic_ticks;
+      if (toxic && !s.toxic) ++mm_stats_.toxic_on;
+      s.toxic = toxic;
+    }
+    s.pending_n = keep;
+  }
+
+  // Publish our touch, read the other venue's. False if it is unknown or old.
+  bool cross_venue(State& s, const BookRef& b, xvenue::Touch& other) {
+    if (!s.xslot && !(s.xslot = xv_->slot(b.symbol))) return false;
+    xvenue::Touch mine;
+    mine.bid = s.book.has_bid() ? s.book.bid() : 0;
+    mine.ask = s.book.has_ask() ? s.book.ask() : 0;
+    mine.bid_qty = b.bid_count ? b.bids[0].quantity : 0;
+    mine.ask_qty = b.ask_count ? b.asks[0].quantity : 0;
+    mine.stamp_ns = now_ns_;
+    xv_->write(*s.xslot, mine);
+    if (!xv_->read_other(*s.xslot, other)) return false;
+    return now_ns_ - other.stamp_ns <= mm_.xvenue_max_age_ns;
+  }
+
+  // Crossed NBBO net of both fees: trade our side against our (fresh) book;
+  // the other venue's process takes the mirror leg against its stale quote.
+  bool take_stale(State& s, const BookRef& b, const xvenue::Touch& other) {
+    const double need = 2 * mm_.fee + mm_.arb_margin;
+    const bool buy_here = other.bid > 0 && s.book.has_ask() && other.bid - s.book.ask() > need;
+    const bool sell_here = other.ask > 0 && s.book.has_bid() && s.book.bid() - other.ask > need;
+    if (!buy_here && !sell_here) return false;
+    Order& o = s.arb;
+    if (o.status != Status::kIdle || !room(s, buy_here) || !sink_.quota_allows(false)) return false;
+    s.arb_buy = buy_here;
+    const long long px = buy_here ? s.book.ask_tick() : s.book.bid_tick();
+    o.status = Status::kPendingNew;
+    o.price_tick = px;
+    o.age = 0;
+    ++queue_stats_.orders;
+    ++mm_stats_.arb_orders;
+    sink_.place_limit(b.symbol, buy_here, mm_.quote_size, s.book.tick_to_price(px));
+    return true;
+  }
+
+  // A pickoff that did not fill within two snapshots missed the window: pull it.
+  void age_arb(State& s, std::string_view symbol) {
+    Order& o = s.arb;
+    if (o.status == Status::kIdle || ++o.age < 2) return;
+    if (o.status == Status::kResting) {
+      if (!sink_.quota_allows(true)) return;
+      sink_.cancel(o.id, symbol);
+    }
+    o.reset();
   }
 
   void count_cancel(Reason r) {
@@ -303,6 +476,10 @@ class QueueStrategy {
   }
 
   PolicyParams params_;
+  MmParams mm_;
+  xvenue::Cache* xv_;
+  MmStats mm_stats_;
+  long long now_ns_ = 0;
   double tick_;
   OrderSink& sink_;
   std::array<std::string, kMaxSymbols> symbols_;
