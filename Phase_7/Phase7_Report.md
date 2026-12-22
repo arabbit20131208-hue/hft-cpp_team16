@@ -120,6 +120,7 @@ Markout by symbol, one venue, pooled over the tapes (TSLA, META and FPGA are the
   before we send.
 - **Caveat: this is our model of the venue, not AlgoArena's.** Absolute dollars mean
   little; the comparisons between rows (same tapes, same fill rules) are the result.
+- **The IPO is the exception.** FPGA's markout got worse (−0.18 → −0.29 ticks/sh): a new listing has no markout history, so the filter needs a few bad fills before it backs off, and two-sided quoting collects those fills faster. A wider floor for the first minutes of a listing is the obvious next fix.
 
 ## 3. Where the latency budget goes
 
@@ -160,7 +161,7 @@ Budget by stage, finale configuration:
 - **Phases 1–6 brought software tick-to-trade down to about a microsecond at p50**,
   with a tail of about ten. Decoding the feed is the largest single stage (Phase 6's
   flame graph: number parsing is 40% of the receive thread); the two
-  shared-memory hops cost ~80 ns each at p50.
+  shared-memory hops cost ~40–80 ns each at p50.
 - **The venue then adds 200 ms to every order (20 ms colocated).** That is five orders of
   magnitude more than all our code. So for fill rate and queue position in the arena,
   **colocation** (Phase 5: $50,000 on the MY TEAM page) and the **quality of decisions**
